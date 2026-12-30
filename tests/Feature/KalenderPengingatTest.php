@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Mail\KanalTerputus;
-use App\Mail\PengingatUpload;
+use App\Mail\PengingatGabungan;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -137,7 +137,7 @@ class KalenderPengingatTest extends TestCase
         $this->ingatkan();
 
         Mail::assertSentCount(1);
-        Mail::assertSent(PengingatUpload::class, fn (PengingatUpload $s) => $s->hasTo($a->email) && $s->hari === 14);
+        Mail::assertSent(PengingatGabungan::class, fn (PengingatGabungan $s) => $s->hasTo($a->email) && ($s->upload['hari'] ?? null) === 14);
         $this->assertEqualsCanonicalizing([$a->id, $b->id], DB::table('notifikasi')->pluck('user_id')->all());
 
         // Tanggal terbit terakhir diubah: tetap ditahan selama 24 jam.
