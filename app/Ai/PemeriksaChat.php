@@ -27,13 +27,20 @@ class PemeriksaChat
         '/rata[\s-]*rata|rerata/iu',
         '/(?:lebih|makin)\s+(?:banyak|sedikit|tinggi|rendah|besar|kecil|ramai|sepi)/iu',
         // Pecahan dan besaran kira-kira tidak bisa dicocokkan dengan data.
-        '/separuh|setengah|seper\p{L}+|lusin|(?:belas|puluh|ratus|ribu|juta|miliar|triliun)an\b/iu',
+        // "seper" hanya diikuti bilangan: "seperti" dan "seperlunya" bukan pecahan.
+        '/separuh|setengah|seper(?:dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|se\p{L}+)|lusin|(?:belas|puluh|ratus|ribu|juta|miliar|triliun)an\b/iu',
         '/(?:ber|ter)(?:puluh|ratus|ribu|juta|miliar|triliun)/iu',
         // Singkatan pengali mengubah nilai angka, atau menyebut besaran tanpa angka.
         '/(?:[0-9]\s*(?:rb|jt|k)|\b(?:rb|jt))\b/iu',
         // Digit non-ASCII dan pecahan ("５０００", "½") tidak bisa dicocokkan.
         '/(?![0-9])\p{N}/u',
     ];
+
+    /**
+     * Sebutan pilihan periode ("7, 28, atau 90 hari") bukan klaim data. "7 hari lalu" tetap klaim.
+     * Sumber angkanya RingkasanPeriode::PERIODE.
+     */
+    private const SEBUTAN_PERIODE = '/(?<![0-9]|[0-9][.,])(?:(?:7|28|90)(?:\s*,\s*(?:(?:atau|dan)\s+)?|\s+(?:atau|dan)\s+))*(?:7|28|90)[\s-]+hari\b(?!\s+(?:yang\s+)?(?:lalu|lagi|kemudian))/iu';
 
     private const SATUAN = [
         'nol' => 0, 'satu' => 1, 'dua' => 2, 'tiga' => 3, 'empat' => 4, 'lima' => 5,
@@ -79,7 +86,7 @@ class PemeriksaChat
 
         [$isi, $tanggal] = $this->pisahTanggal($this->tanpaNomorDaftar($this->tanpaKutipanJudul($teks, $judul)));
         $tanpaBilangan = [];
-        $klaim = $this->klaim($isi, $tanpaBilangan);
+        $klaim = $this->klaim((string) preg_replace(self::SEBUTAN_PERIODE, ' | ', $isi), $tanpaBilangan);
 
         if ($tanpaBilangan !== []) {
             return 'besaran tanpa bilangan: '.implode(', ', array_unique($tanpaBilangan));
