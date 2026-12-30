@@ -7,16 +7,23 @@ use App\Google\KlienGoogle;
 use App\Google\TokenGoogle;
 use App\Mail\KanalTerputus;
 use App\Models\Kanal;
+use App\Models\Notifikasi;
+use App\Models\Pengaturan;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Throwable;
 
 /**
  * Semua method bekerja atas pengguna aktif.
  */
 class LayananKanal
 {
-    public function __construct(private readonly KlienGoogle $google) {}
+    public function __construct(
+        private readonly KlienGoogle $google,
+        private readonly LayananNotifikasi $notifikasi,
+    ) {}
 
     /**
      * Menyimpan kanal hasil OAuth. Mengembalikan kode hasil untuk halaman kanal.
@@ -127,10 +134,28 @@ class LayananKanal
 
         $hapusPada = $kanal->dihapusPada();
 
-        if ($berubah === 1 && $hapusPada !== null) {
-            $user = User::findOrFail($kanal->user_id);
+        if ($berubah !== 1 || $hapusPada === null) {
+            return;
+        }
 
+        $baru = $this->notifikasi->buat(
+            Notifikasi::KANAL_TERPUTUS,
+            "kanal_terputus:{$kanal->id}:{$kanal->terputus_pada?->getTimestamp()}",
+            ['dihapus_pada' => $hapusPada->toIso8601String()],
+            $kanal->id,
+        );
+
+        if (! $baru || ! Pengaturan::aktif()->email_kanal_terputus) {
+            return;
+        }
+
+        $user = User::findOrFail($kanal->user_id);
+
+        // try-catch: email yang gagal tidak boleh menggagalkan rekaman.
+        try {
             Mail::to($user->email)->send(new KanalTerputus($hapusPada->setTimezone($user->zona_waktu)));
+        } catch (Throwable $e) {
+            Log::warning('Email kanal terputus gagal.', ['kanal_id' => $kanal->id, 'jenis' => $e::class]);
         }
     }
 
