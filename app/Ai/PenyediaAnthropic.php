@@ -5,8 +5,12 @@ namespace App\Ai;
 use Anthropic\Client;
 use Anthropic\Core\Exceptions\APIConnectionException;
 use Anthropic\Core\Exceptions\APIStatusException;
+use Anthropic\Messages\AssistantMessageParam;
 use Anthropic\Messages\OutputConfig\Effort;
 use Anthropic\Messages\TextBlock;
+use Anthropic\Messages\Tool;
+use Anthropic\Messages\ToolUseBlock;
+use Anthropic\Messages\UserMessageParam;
 use GuzzleHttp\Client as GuzzleClient;
 use GuzzleHttp\Exception\ConnectException;
 use Psr\Http\Client\ClientInterface;
@@ -23,6 +27,11 @@ class PenyediaAnthropic implements PenyediaAi
 
     public function hasilkan(string $sistem, string $isi): JawabanAi
     {
+        return $this->putaran($sistem, [['role' => 'user', 'content' => $isi]], [])->jawaban;
+    }
+
+    public function putaran(string $sistem, array $pesan, array $alat): PutaranAi
+    {
         // try-catch: galat diringkas jadi "mungkin tertagih atau tidak" untuk pembukuan biaya.
         try {
             // Kunci dan alamat eksplisit: SDK tidak boleh mengambilnya dari lingkungan atau profil mesin.
@@ -36,12 +45,16 @@ class PenyediaAnthropic implements PenyediaAi
                 ],
             );
 
-            $pesan = $klien->messages->create(
+            $balasan = $klien->messages->create(
                 maxTokens: (int) config('ai.maks_token'),
-                messages: [['role' => 'user', 'content' => $isi]],
+                messages: array_map(
+                    fn (array $p) => $p['role'] === 'assistant' ? AssistantMessageParam::fromArray($p) : UserMessageParam::fromArray($p),
+                    $pesan,
+                ),
                 model: (string) config('ai.model'),
                 outputConfig: ['effort' => Effort::from((string) config('ai.effort'))],
                 system: $sistem,
+                tools: $alat === [] ? null : array_map(Tool::fromArray(...), $alat),
             );
         } catch (APIStatusException $e) {
             // 4xx = ditolak sebelum diproses; 408 dan 5xx tidak pasti.
@@ -55,23 +68,30 @@ class PenyediaAnthropic implements PenyediaAi
         }
 
         $teks = '';
+        $panggilan = [];
 
         // Bisa didahului blok thinking.
-        foreach ($pesan->content as $blok) {
+        foreach ($balasan->content as $blok) {
             if ($blok instanceof TextBlock) {
                 $teks .= $blok->text;
+            } elseif ($blok instanceof ToolUseBlock) {
+                $panggilan[] = ['id' => $blok->id, 'nama' => $blok->name, 'input' => $blok->input];
             }
         }
 
-        $pakai = $pesan->usage;
+        $pakai = $balasan->usage;
 
-        return new JawabanAi(
-            trim($teks),
-            $pesan->stopReason,
-            $pakai->inputTokens,
-            $pakai->outputTokens,
-            (int) $pakai->cacheCreationInputTokens,
-            (int) $pakai->cacheReadInputTokens,
+        return new PutaranAi(
+            new JawabanAi(
+                trim($teks),
+                $balasan->stopReason,
+                $pakai->inputTokens,
+                $pakai->outputTokens,
+                (int) $pakai->cacheCreationInputTokens,
+                (int) $pakai->cacheReadInputTokens,
+            ),
+            $balasan->content,
+            $panggilan,
         );
     }
 
