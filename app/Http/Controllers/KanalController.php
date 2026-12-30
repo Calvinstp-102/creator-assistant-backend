@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Google\GalatGoogle;
 use App\Layanan\LayananKanal;
+use App\Layanan\LayananRekam;
 use App\Models\Kanal;
+use App\Models\RekamJalan;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
@@ -20,6 +22,9 @@ class KanalController extends Controller
             'status_sebab' => $kanal->status_sebab,
             'terputus_pada' => $kanal->terputus_pada?->toIso8601String(),
             'dihapus_pada' => $kanal->dihapusPada()?->toIso8601String(),
+            'data_sampai' => LayananRekam::dataSampai($kanal),
+            'direkam_pada' => $kanal->direkam_pada?->toIso8601String(),
+            ...$this->hasilRekam($kanal),
         ]);
 
         return $this->sukses($daftar, kecukupan: $daftar->isEmpty() ? 'kosong' : 'cukup');
@@ -37,11 +42,32 @@ class KanalController extends Controller
     }
 
     /**
+     * Sebab dari jalan rekam terakhir yang sudah selesai: gagal seluruhnya, atau hanya angka per video.
+     *
+     * @return array{rekam_gagal: string|null, video_gagal: string|null}
+     */
+    private function hasilRekam(Kanal $kanal): array
+    {
+        $jalan = RekamJalan::where('kanal_id', $kanal->id)
+            ->where('status', '!=', RekamJalan::BERJALAN)
+            ->orderByDesc('id')
+            ->first();
+
+        return [
+            'rekam_gagal' => $jalan?->status === RekamJalan::GAGAL ? $jalan->sebab : null,
+            'video_gagal' => $jalan?->status === RekamJalan::SEBAGIAN ? $jalan->sebab : null,
+        ];
+    }
+
+    /**
      * Menemukan izin yang sudah mati, paling sering sekali sejam per kanal.
      */
     private function periksa(Kanal $kanal, LayananKanal $layanan): void
     {
-        if ($kanal->status !== Kanal::AKTIF || ! Cache::add("periksa-kanal:{$kanal->id}", 1, now()->addHour())) {
+        // Izin yang baru diperiksa, misalnya oleh rekaman, tidak diperiksa lagi.
+        if ($kanal->status !== Kanal::AKTIF
+            || $kanal->izin_dicek_pada?->gt(now()->subHour())
+            || ! Cache::add("periksa-kanal:{$kanal->id}", 1, now()->addHour())) {
             return;
         }
 
