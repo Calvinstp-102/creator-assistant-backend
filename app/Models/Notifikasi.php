@@ -24,6 +24,8 @@ class Notifikasi extends Model
 
     public const KANAL_TERPUTUS = 'kanal_terputus';
 
+    public const JADWAL_DEKAT = 'jadwal_dekat';
+
     public $timestamps = false;
 
     protected $table = 'notifikasi';
