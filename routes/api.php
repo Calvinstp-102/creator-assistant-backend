@@ -2,9 +2,13 @@
 
 use App\Http\Controllers\AkunController;
 use App\Http\Controllers\DataKanalController;
+use App\Http\Controllers\KalenderController;
 use App\Http\Controllers\KanalController;
 use App\Http\Controllers\KesehatanController;
+use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\NotifikasiController;
 use App\Http\Controllers\OauthController;
+use App\Http\Controllers\PengaturanController;
 use App\Http\Controllers\SesiController;
 use App\Http\Controllers\UndanganController;
 use Illuminate\Support\Facades\Route;
@@ -31,5 +35,14 @@ Route::middleware('sesi')->group(function (): void {
         Route::get('/kanal/{id}/ringkasan', [DataKanalController::class, 'ringkasan'])->where('id', '[0-9]{1,18}');
         Route::get('/kanal/{id}/video', [DataKanalController::class, 'video'])->where('id', '[0-9]{1,18}');
         Route::delete('/kanal/{id}', [KanalController::class, 'putus'])->where('id', '[0-9]{1,18}');
+        Route::get('/laporan', [LaporanController::class, 'daftar']);
+        Route::get('/notifikasi', [NotifikasiController::class, 'daftar']);
+        Route::post('/notifikasi/{id}/baca', [NotifikasiController::class, 'baca'])->where('id', '[0-9]{1,18}');
+        Route::get('/pengaturan', [PengaturanController::class, 'tampil']);
+        Route::put('/pengaturan', [PengaturanController::class, 'simpan']);
+        Route::get('/kalender', [KalenderController::class, 'daftar']);
+        Route::post('/kalender', [KalenderController::class, 'buat']);
+        Route::patch('/kalender/{id}', [KalenderController::class, 'ubah'])->where('id', '[0-9]{1,18}');
+        Route::delete('/kalender/{id}', [KalenderController::class, 'hapus'])->where('id', '[0-9]{1,18}');
     });
 });
