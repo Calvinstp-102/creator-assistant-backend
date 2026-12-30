@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Layanan\LayananPersiapan;
 use App\Models\KalenderItem;
 use App\Models\Notifikasi;
 use App\Models\User;
+use App\Models\Video;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -18,6 +21,8 @@ class KalenderController extends Controller
     private const PER_HALAMAN = 25;
 
     private const MAKS_BULAN = 200;
+
+    public function __construct(private readonly LayananPersiapan $persiapan) {}
 
     public function daftar(Request $request): JsonResponse
     {
@@ -66,12 +71,17 @@ class KalenderController extends Controller
         $isian = $this->isian($request, $hariIni, ['required']);
         $status = $isian['status'] ?? 'ide';
 
-        $item = KalenderItem::create([
-            'judul' => $isian['judul'],
-            'jadwal_pada' => $isian['jadwal_pada'] ?? null,
-            'status' => $status,
-            'terbit_pada' => $status === KalenderItem::TERBIT ? ($isian['terbit_pada'] ?? $hariIni) : null,
-        ]);
+        $item = DB::transaction(function () use ($isian, $status, $hariIni): KalenderItem {
+            $item = KalenderItem::create([
+                'judul' => $isian['judul'],
+                'jadwal_pada' => $isian['jadwal_pada'] ?? null,
+                'status' => $status,
+                'terbit_pada' => $status === KalenderItem::TERBIT ? ($isian['terbit_pada'] ?? $hariIni) : null,
+            ]);
+            $this->persiapan->sesuaikan($item, null, null, null, $hariIni);
+
+            return $item->refresh();
+        });
 
         return $this->sukses($item->ringkas(), 201);
     }
@@ -85,10 +95,13 @@ class KalenderController extends Controller
             $item = KalenderItem::lockForUpdate()->findOrFail((int) $id);
             Gate::authorize('update', $item);
 
-            $isian = $this->isian($request, $hariIni, ['sometimes', 'required']);
+            $isian = $this->isian($request, $hariIni, ['sometimes', 'required']) + $this->isianVideo($request);
+            [$statusLama, $jadwalLama, $terbitLama] = [$item->status, $item->jadwal_pada, $item->terbit_pada];
             $item->fill($isian);
             $item->terbit_pada = $item->status === KalenderItem::TERBIT ? ($item->terbit_pada ?? $hariIni) : null;
+            $item->video_id = $item->status === KalenderItem::TERBIT ? $item->video_id : null;
             $item->save();
+            $this->persiapan->sesuaikan($item, $statusLama, $jadwalLama, $terbitLama, $hariIni);
 
             return $item;
         });
@@ -104,12 +117,34 @@ class KalenderController extends Controller
         // Item dulu: menunggu pengingat yang sedang menguncinya, lalu notifikasinya (memuat judul) ikut terhapus.
         DB::transaction(function () use ($item): void {
             $item->delete();
-            Notifikasi::where('jenis', Notifikasi::JADWAL_DEKAT)
-                ->where('kunci_dedup', 'like', "jadwal:{$item->id}:%")
+            Notifikasi::whereIn('jenis', [Notifikasi::JADWAL_DEKAT, Notifikasi::TAHAP_TENGGAT])
+                ->where(fn ($k) => $k->where('kunci_dedup', 'like', "jadwal:{$item->id}:%")
+                    ->orWhere('kunci_dedup', 'like', "tahap:{$item->id}:%"))
                 ->delete();
         });
 
         return response()->noContent();
+    }
+
+    /**
+     * Video orang lain ditolak sama seperti video yang tidak ada.
+     *
+     * @return array{video_id?: int|null}
+     */
+    private function isianVideo(Request $request): array
+    {
+        $isian = $request->validate(['video_id' => ['sometimes', 'nullable', 'integer', function (string $atribut, mixed $nilai, Closure $gagal): void {
+            // Dikunci: rekaman yang bersamaan tidak menghapus video sebelum item tersimpan.
+            if (filter_var($nilai, FILTER_VALIDATE_INT) === false || Video::whereKey((int) $nilai)->lockForUpdate()->first() === null) {
+                $gagal('Video tidak ditemukan.');
+            }
+        }]], ['video_id.integer' => 'Video tidak ditemukan.']);
+
+        if (! array_key_exists('video_id', $isian)) {
+            return [];
+        }
+
+        return ['video_id' => $isian['video_id'] === null ? null : (int) $isian['video_id']];
     }
 
     private function hariIni(Request $request): string
