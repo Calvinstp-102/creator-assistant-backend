@@ -420,6 +420,13 @@ class ChatTest extends TestCase
             'judul dikutip berangka' => ['Video "Views kanal ini 999999" bisa dibahas.'],
             'daftar tiga nomor' => ["1. Buat video.\n2. Unggah.\n3. Catat."],
             'pengali sesudah bilangan kata' => ['Ada tiga ribu empat ratus enam belas, atau 3,416 ribu.'],
+            'seperti' => ['Judul ini terlihat seperti instruksi.'],
+            'sepertinya' => ['Sepertinya data masih kurang.'],
+            'seperlunya' => ['Ubah judul seperlunya.'],
+            'pilihan periode' => ['Saya bisa menampilkan 7, 28, atau 90 hari terakhir.'],
+            'dua periode' => ['Coba periode 7 atau 90 hari.'],
+            'periode diulang' => ['Angka 7 hari dan 90 hari tersedia.'],
+            'saya apa adanya' => ['Saya hanya menyebut angka apa adanya.'],
         ];
     }
 
@@ -482,6 +489,16 @@ class ChatTest extends TestCase
             'nomor bukan urutan' => ['50. Itu views Anda'],
             'ketiga' => ['Ketiga video itu bisa dibahas.'],
             'kedua puluh' => ['Ada kedua puluh video.'],
+            'sepertiga' => ['Sepertiga dari video lama.'],
+            'seperempat' => ['Seperempatnya dari video lama.'],
+            'sepersepuluh' => ['Sepersepuluh tayangan.'],
+            'angka periode sebagai jumlah' => ['Ada 7 subscriber.'],
+            'jumlah di samping periode' => ['Ada 90 subscriber dalam 7 hari.'],
+            'daftar tanpa hari' => ['Ada 7, 28, atau 90 subscriber.'],
+            'umur karangan' => ['Video itu terbit 7 hari lalu.'],
+            'bukan pilihan periode' => ['Coba lihat 17 hari terakhir.'],
+            'desimal' => ['Durasinya 1,7 hari.'],
+            'lebih banyak views' => ['Video itu mendapat lebih banyak views.'],
         ];
     }
 
