@@ -23,6 +23,8 @@ class KalenderItem extends Model
 
     public const TERBIT = 'terbit';
 
+    public const DIJADWALKAN = 'dijadwalkan';
+
     protected $table = 'kalender_item';
 
     protected $guarded = [];
