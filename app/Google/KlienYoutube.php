@@ -198,6 +198,21 @@ class KlienYoutube
     }
 
     /**
+     * Angka gabungan per video untuk satu rentang, dihitung oleh API. Laporan "top videos":
+     * wajib diurutkan dan paling banyak 200 video; video di luarnya tidak ada barisnya.
+     *
+     * @return list<array<string, int|string|null>> kolom: video, views, menit_ditonton, sub_masuk
+     */
+    public function ringkasanVideo(#[SensitiveParameter] string $token, string $kanal, string $mulai, string $akhir): array
+    {
+        return $this->laporan($token, $kanal, $mulai, $akhir, self::METRIK_VIDEO, [
+            'dimensions' => 'video',
+            'sort' => '-views',
+            'maxResults' => '200',
+        ]);
+    }
+
+    /**
      * Angka harian per video. Kolom video hanya boleh jadi dimensi bila filternya lebih dari satu id.
      *
      * @param  non-empty-list<string>  $video
