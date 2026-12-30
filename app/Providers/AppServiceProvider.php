@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Ai\PenyediaAi;
+use App\Ai\PenyediaAnthropic;
 use App\Isolasi\PenggunaAktif;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -14,6 +16,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(PenggunaAktif::class);
+        $this->app->bind(PenyediaAi::class, fn () => new PenyediaAnthropic);
     }
 
     public function boot(): void
