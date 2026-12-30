@@ -15,11 +15,13 @@ class Rawat extends Command
         'undangan:hapus-kedaluwarsa',
         'statistik:hapus-kedaluwarsa',
         'rekam:jalan',
+        'laporan:kirim',
+        'pengingat:jalan',
     ];
 
     protected $signature = 'rawat';
 
-    protected $description = 'Menghapus data kedaluwarsa lalu merekam angka hari ini';
+    protected $description = 'Menghapus data kedaluwarsa, merekam angka hari ini, lalu mengirim laporan dan pengingat';
 
     public function handle(): int
     {
