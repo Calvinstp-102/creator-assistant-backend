@@ -30,4 +30,20 @@ class AnggaranBersamaanTest extends TestCase
         $this->assertSame(1000, (int) DB::table('anggaran_ai')->where('cakupan', 'global')->value('dipesan'));
         $this->assertSame(1000, (int) DB::table('pemakaian_ai')->sum('biaya_mikro_usd'));
     }
+
+    public function test_dua_pesan_chat_bersamaan_tidak_menembus_kuota(): void
+    {
+        $user = User::factory()->create();
+        $mulai = (string) (microtime(true) + 3);
+        $mulaiProses = fn () => Process::env(['DB_DATABASE' => 'creator_assistant_test', 'APP_ENV' => 'testing'])->timeout(60)
+            ->start([PHP_BINARY, base_path('tests/proses/pesan-biaya.php'), (string) $user->id, $mulai, 'chat']);
+
+        [$p1, $p2] = [$mulaiProses(), $mulaiProses()];
+        [$h1, $h2] = [$p1->wait(), $p2->wait()];
+
+        $this->assertTrue($h1->successful(), $h1->errorOutput().$h1->output());
+        $this->assertTrue($h2->successful(), $h2->errorOutput().$h2->output());
+        $this->assertSame(5, (int) $h1->output() + (int) $h2->output());
+        $this->assertSame(5, DB::table('pemakaian_ai')->count());
+    }
 }
