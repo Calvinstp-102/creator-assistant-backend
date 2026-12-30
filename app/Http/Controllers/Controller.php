@@ -13,4 +13,15 @@ abstract class Controller
             'meta' => ['data_sampai' => now()->toIso8601String(), 'kecukupan' => $kecukupan],
         ], $status);
     }
+
+    /**
+     * Endpoint data (MetaData): data_sampai adalah tanggal data Pasifik, bukan waktu jawaban.
+     */
+    protected function suksesData(mixed $data, ?string $dataSampai, string $kecukupan): JsonResponse
+    {
+        return new JsonResponse([
+            'data' => $data,
+            'meta' => ['data_sampai' => $dataSampai, 'kecukupan' => $kecukupan],
+        ]);
+    }
 }
