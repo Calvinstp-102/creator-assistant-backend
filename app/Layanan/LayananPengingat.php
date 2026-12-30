@@ -3,12 +3,14 @@
 namespace App\Layanan;
 
 use App\Isolasi\PenggunaAktif;
+use App\Mail\PengingatJadwal;
 use App\Mail\PengingatUpload;
 use App\Models\KalenderItem;
 use App\Models\Notifikasi;
 use App\Models\Pengaturan;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
@@ -61,6 +63,51 @@ class LayananPengingat
             Mail::to($user->email)->send(new PengingatUpload($hari, $terakhir));
         } catch (Throwable $e) {
             Log::warning('Email pengingat gagal.', ['user_id' => $user->id, 'jenis' => $e::class]);
+
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Pengingat H-3 dan H-1 untuk episode dijadwalkan. Tahap yang terlewat menyusul selama jadwal belum lewat.
+     * false bila email gagal dikirim.
+     */
+    public function jadwal(): bool
+    {
+        $user = User::findOrFail($this->pengguna->id());
+        $hariIni = CarbonImmutable::parse(CarbonImmutable::now($user->zona_waktu)->toDateString());
+
+        // Item dikunci sampai notifikasinya tersimpan: hapus yang bersamaan tidak meninggalkan salinan judul.
+        $baru = DB::transaction(function () use ($hariIni): array {
+            $items = KalenderItem::where('status', KalenderItem::DIJADWALKAN)
+                ->whereBetween('jadwal_pada', [$hariIni->toDateString(), $hariIni->addDays(3)->toDateString()])
+                ->orderBy('jadwal_pada')->orderBy('id')->lockForUpdate()->get();
+            $baru = [];
+
+            foreach ($items as $item) {
+                $tanggal = (string) $item->jadwal_pada;
+                $sisa = (int) $hariIni->diffInDays(CarbonImmutable::parse($tanggal));
+                $tahap = $sisa >= 2 ? 'h3' : 'h1';
+                $data = ['kalender_item_id' => $item->id, 'judul' => $item->judul, 'jadwal_pada' => $tanggal, 'sisa_hari' => $sisa];
+
+                if ($this->notifikasi->buat(Notifikasi::JADWAL_DEKAT, "jadwal:{$item->id}:{$tanggal}:{$tahap}", $data)) {
+                    $baru[] = $data;
+                }
+            }
+
+            return $baru;
+        });
+
+        if ($baru === [] || ! Pengaturan::aktif()->email_pengingat) {
+            return true;
+        }
+
+        try {
+            Mail::to($user->email)->send(new PengingatJadwal($baru));
+        } catch (Throwable $e) {
+            Log::warning('Email pengingat jadwal gagal.', ['user_id' => $user->id, 'jenis' => $e::class]);
 
             return false;
         }
