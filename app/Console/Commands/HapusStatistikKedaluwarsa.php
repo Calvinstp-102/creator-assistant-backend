@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Isolasi\PenggunaAktif;
 use App\Layanan\LayananRekam;
 use App\Models\Kanal;
+use App\Models\LaporanMingguan;
 use App\Models\RekamJalan;
 use App\Models\RingkasanPeriode;
 use App\Models\RingkasanVideo;
@@ -41,7 +42,8 @@ class HapusStatistikKedaluwarsa extends Command
                 return StatistikKanalHarian::where('tanggal', '<', $batas)->delete()
                     + StatistikVideoHarian::where('tanggal', '<', $batas)->delete()
                     + RingkasanPeriode::where('sampai_tanggal', '<', $batas)->delete()
-                    + RingkasanVideo::where('sampai_tanggal', '<', $batas)->delete();
+                    + RingkasanVideo::where('sampai_tanggal', '<', $batas)->delete()
+                    + LaporanMingguan::where('sampai', '<', $batas)->delete();
             });
         }
 
