@@ -11,4 +11,14 @@ interface PenyediaAi
      * @throws GalatAi
      */
     public function hasilkan(string $sistem, string $isi): JawabanAi;
+
+    /**
+     * Satu panggilan dalam loop alat; loop dan alatnya dijalankan pemanggil.
+     *
+     * @param  list<array<string, mixed>>  $pesan
+     * @param  list<array<string, mixed>>  $alat
+     *
+     * @throws GalatAi
+     */
+    public function putaran(string $sistem, array $pesan, array $alat): PutaranAi;
 }
