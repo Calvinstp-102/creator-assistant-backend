@@ -18,6 +18,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $status_sebab
  * @property Carbon|null $terputus_pada
  * @property Carbon|null $judul_diambil_pada
+ * @property Carbon|null $izin_dicek_pada
+ * @property Carbon|null $direkam_pada
  */
 #[Fillable(['youtube_channel_id', 'judul', 'judul_diambil_pada', 'refresh_token', 'status', 'status_sebab', 'terputus_pada'])]
 #[Hidden(['refresh_token'])]
@@ -49,6 +51,8 @@ class Kanal extends Model
             'refresh_token' => 'encrypted',
             'terputus_pada' => 'datetime',
             'judul_diambil_pada' => 'datetime',
+            'izin_dicek_pada' => 'datetime',
+            'direkam_pada' => 'datetime',
         ];
     }
 
