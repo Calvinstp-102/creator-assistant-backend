@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $jadwal_pada
  * @property string $status
  * @property string|null $terbit_pada
+ * @property int|null $video_id
  */
 class KalenderItem extends Model
 {
@@ -30,7 +31,7 @@ class KalenderItem extends Model
     protected $guarded = [];
 
     /**
-     * @return array{id: int, judul: string, jadwal_pada: string|null, status: string, terbit_pada: string|null}
+     * @return array{id: int, judul: string, jadwal_pada: string|null, status: string, terbit_pada: string|null, video_id: int|null}
      */
     public function ringkas(): array
     {
@@ -40,6 +41,7 @@ class KalenderItem extends Model
             'jadwal_pada' => $this->jadwal_pada,
             'status' => $this->status,
             'terbit_pada' => $this->terbit_pada,
+            'video_id' => $this->video_id,
         ];
     }
 }
