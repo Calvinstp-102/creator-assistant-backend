@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\KalenderItem;
+use App\Models\Notifikasi;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -15,6 +16,8 @@ use Illuminate\Validation\Rule;
 class KalenderController extends Controller
 {
     private const PER_HALAMAN = 25;
+
+    private const MAKS_BULAN = 200;
 
     public function daftar(Request $request): JsonResponse
     {
@@ -34,6 +37,27 @@ class KalenderController extends Controller
             'total_halaman' => (int) ceil($total / self::PER_HALAMAN),
             'total' => $total,
         ], kecukupan: $total === 0 ? 'kosong' : 'cukup');
+    }
+
+    public function bulan(Request $request): JsonResponse
+    {
+        /** @var array{bulan: string} $isian */
+        $isian = $request->validate(
+            // Tahun paling awal sama dengan batas tanggal item (1900).
+            ['bulan' => ['required', 'string', 'regex:/^(19|[2-9]\d)\d{2}-(0[1-9]|1[0-2])$/D']],
+            ['bulan.*' => 'Bulan tidak valid.'],
+        );
+        $awal = CarbonImmutable::parse($isian['bulan'].'-01');
+
+        $items = KalenderItem::whereRaw(
+            'coalesce(terbit_pada, jadwal_pada) between ? and ?',
+            [$awal->toDateString(), $awal->endOfMonth()->toDateString()],
+        )->orderByRaw('coalesce(terbit_pada, jadwal_pada)')->orderBy('id')->limit(self::MAKS_BULAN + 1)->get();
+
+        return $this->sukses([
+            'items' => $items->take(self::MAKS_BULAN)->map(fn (KalenderItem $k) => $k->ringkas()),
+            'terpotong' => $items->count() > self::MAKS_BULAN,
+        ], kecukupan: $items->isEmpty() ? 'kosong' : 'cukup');
     }
 
     public function buat(Request $request): JsonResponse
@@ -76,7 +100,14 @@ class KalenderController extends Controller
     {
         $item = KalenderItem::findOrFail((int) $id);
         Gate::authorize('delete', $item);
-        $item->delete();
+
+        // Item dulu: menunggu pengingat yang sedang menguncinya, lalu notifikasinya (memuat judul) ikut terhapus.
+        DB::transaction(function () use ($item): void {
+            $item->delete();
+            Notifikasi::where('jenis', Notifikasi::JADWAL_DEKAT)
+                ->where('kunci_dedup', 'like', "jadwal:{$item->id}:%")
+                ->delete();
+        });
 
         return response()->noContent();
     }
