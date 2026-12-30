@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AkunController;
+use App\Http\Controllers\DataKanalController;
 use App\Http\Controllers\KanalController;
 use App\Http\Controllers\KesehatanController;
 use App\Http\Controllers\OauthController;
@@ -27,6 +28,8 @@ Route::middleware('sesi')->group(function (): void {
         Route::get('/saya', [SesiController::class, 'saya']);
         Route::delete('/akun', [AkunController::class, 'hapus'])->middleware('throttle:hapus-akun');
         Route::get('/kanal', [KanalController::class, 'daftar']);
+        Route::get('/kanal/{id}/ringkasan', [DataKanalController::class, 'ringkasan'])->where('id', '[0-9]{1,18}');
+        Route::get('/kanal/{id}/video', [DataKanalController::class, 'video'])->where('id', '[0-9]{1,18}');
         Route::delete('/kanal/{id}', [KanalController::class, 'putus'])->where('id', '[0-9]{1,18}');
     });
 });
