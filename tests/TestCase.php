@@ -4,10 +4,19 @@ namespace Tests;
 
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
 abstract class TestCase extends BaseTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Uji tidak boleh memanggil Google sungguhan.
+        Http::preventStrayRequests();
+    }
+
     public function createApplication(): Application
     {
         $app = parent::createApplication();
