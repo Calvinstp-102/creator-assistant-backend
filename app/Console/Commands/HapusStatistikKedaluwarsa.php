@@ -7,6 +7,7 @@ use App\Layanan\LayananRekam;
 use App\Models\Kanal;
 use App\Models\RekamJalan;
 use App\Models\RingkasanPeriode;
+use App\Models\RingkasanVideo;
 use App\Models\StatistikKanalHarian;
 use App\Models\StatistikVideoHarian;
 use Illuminate\Console\Command;
@@ -39,7 +40,8 @@ class HapusStatistikKedaluwarsa extends Command
 
                 return StatistikKanalHarian::where('tanggal', '<', $batas)->delete()
                     + StatistikVideoHarian::where('tanggal', '<', $batas)->delete()
-                    + RingkasanPeriode::where('sampai_tanggal', '<', $batas)->delete();
+                    + RingkasanPeriode::where('sampai_tanggal', '<', $batas)->delete()
+                    + RingkasanVideo::where('sampai_tanggal', '<', $batas)->delete();
             });
         }
 
