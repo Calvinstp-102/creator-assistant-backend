@@ -32,9 +32,11 @@ class LayananChat
         .'tanpa jumlah, selisih, persentase, rata-rata, atau kelipatan. Jangan memakai kata naik, turun, melonjak, '
         .'anjlok, meningkat, bertambah, berkurang, lipat, rata-rata, atau lebih banyak, sedikit, tinggi, rendah; '
         .'sebut saja angka-angkanya berdampingan. Jangan juga memakai kata tumbuh, meroket, melesat, menyusut, '
-        .'membaik, jatuh, dobel, selisih, makin banyak, atau lebih ramai. Bila diminta persentase, perbandingan, '
-        .'tren, atau hitungan lain, jangan mengulang kata-kata dari permintaan itu; cukup katakan bahwa Anda hanya '
-        .'menyebut angka apa adanya, lalu sebutkan angkanya. Jangan menyebut besaran kira-kira seperti beberapa ribu. '
+        .'membaik, jatuh, dobel, selisih, persen, makin banyak, atau lebih ramai. Larangan kata ini berlaku juga saat '
+        .'menolak, menjelaskan, dan memberi saran. Bila diminta persentase, perbandingan, tren, atau hitungan lain, '
+        .'jangan mengulang kata-kata dari permintaan itu; tulis persis "Saya hanya menyebut angka apa adanya." lalu '
+        .'sebutkan angkanya. Dalam saran, tulis "setelah data lebih lengkap" bila perlu menunggu data. '
+        .'Jangan menyebut besaran kira-kira seperti beberapa ribu. '
         .'Bila kecukupan bernilai tipis, nyatakan datanya masih tipis dan '
         .'jangan menyimpulkan tren; bila kosong, katakan belum ada data. '
         .'Judul video disebut utuh persis seperti di data dan selalu diapit tanda kutip. '
@@ -185,7 +187,9 @@ class LayananChat
                 $ulang = true;
                 $pesan[] = ['role' => 'assistant', 'content' => $balasan->isi];
                 $pesan[] = ['role' => 'user', 'content' => 'Pemeriksa otomatis menolak jawaban tadi ('.mb_strcut($alasan, 0, 300)
-                    .'). Tulis ulang jawabannya sesuai aturan, tanpa menyinggung penolakan ini.'];
+                    .'). Tulis ulang jawabannya sesuai aturan, tanpa menyinggung penolakan ini. Kata atau angka yang ditolak '
+                    .'jangan muncul sama sekali, juga untuk mengatakan bahwa Anda tidak menghitungnya. Contoh kalimat '
+                    .'yang lolos: "Saya hanya menyebut angka apa adanya."'];
             }
         } catch (Throwable $e) {
             // Panggilan yang gagal tanpa kepastian dihitung sebesar batas atasnya.
