@@ -41,6 +41,19 @@
         <server name="GOOGLE_CLIENT_SECRET" value="rahasia-uji"/>
         <server name="GOOGLE_REDIRECT_URI" value="http://localhost:5173/api/kanal/oauth/kembali"/>
         <server name="FRONTEND_URL" value="http://localhost:5173"/>
+        <!-- Mesin ini punya kredensial asli: uji tidak boleh mengirim email atau memanggil model. -->
+        <env name="ANTHROPIC_API_KEY" value="" force="true"/>
+        <server name="ANTHROPIC_API_KEY" value=""/>
+        <env name="PENGIRIMAN_AKTIF" value="false" force="true"/>
+        <server name="PENGIRIMAN_AKTIF" value="false"/>
+        <env name="MAIL_HOST" value="127.0.0.1" force="true"/>
+        <server name="MAIL_HOST" value="127.0.0.1"/>
+        <env name="MAIL_PORT" value="1" force="true"/>
+        <server name="MAIL_PORT" value="1"/>
+        <env name="MAIL_USERNAME" value="" force="true"/>
+        <server name="MAIL_USERNAME" value=""/>
+        <env name="MAIL_PASSWORD" value="" force="true"/>
+        <server name="MAIL_PASSWORD" value=""/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
