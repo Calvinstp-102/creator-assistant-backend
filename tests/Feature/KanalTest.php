@@ -246,9 +246,10 @@ class KanalTest extends TestCase
         $jadwal = collect(app(Schedule::class)->events())
             ->mapWithKeys(fn (Event $acara) => [Str::afterLast((string) $acara->command, ' ') => $acara->expression]);
 
-        foreach (['kanal:hapus-kedaluwarsa', 'kanal:kosongkan-judul', 'undangan:hapus-kedaluwarsa'] as $perintah) {
+        foreach (['kanal:hapus-kedaluwarsa', 'kanal:kosongkan-judul', 'undangan:hapus-kedaluwarsa', 'statistik:hapus-kedaluwarsa'] as $perintah) {
             $this->assertSame('0 * * * *', $jadwal[$perintah] ?? null, $perintah);
         }
+        $this->assertSame('0 */3 * * *', $jadwal['rekam:jalan'] ?? null);
     }
 
     public function test_log_galat_kueri_tanpa_nilai(): void
