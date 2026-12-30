@@ -30,7 +30,17 @@
         <server name="DB_CONNECTION" value="pgsql"/>
         <server name="DB_DATABASE" value="creator_assistant_test"/>
         <server name="DB_URL" value=""/>
-        <env name="MAIL_MAILER" value="array"/>
+        <env name="MAIL_MAILER" value="array" force="true"/>
+        <server name="MAIL_MAILER" value="array"/>
+        <!-- Kredensial palsu: uji tidak boleh memakai milik pemilik mesin. -->
+        <env name="GOOGLE_CLIENT_ID" value="klien-uji" force="true"/>
+        <env name="GOOGLE_CLIENT_SECRET" value="rahasia-uji" force="true"/>
+        <env name="GOOGLE_REDIRECT_URI" value="http://localhost:5173/api/kanal/oauth/kembali" force="true"/>
+        <env name="FRONTEND_URL" value="http://localhost:5173" force="true"/>
+        <server name="GOOGLE_CLIENT_ID" value="klien-uji"/>
+        <server name="GOOGLE_CLIENT_SECRET" value="rahasia-uji"/>
+        <server name="GOOGLE_REDIRECT_URI" value="http://localhost:5173/api/kanal/oauth/kembali"/>
+        <server name="FRONTEND_URL" value="http://localhost:5173"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
