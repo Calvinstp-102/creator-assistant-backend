@@ -27,10 +27,13 @@ class RekamTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const TABEL = ['video', 'statistik_kanal_harian', 'statistik_video_harian', 'ringkasan_periode', 'rekam_jalan'];
+    private const TABEL = ['video', 'statistik_kanal_harian', 'statistik_video_harian', 'ringkasan_periode', 'ringkasan_video', 'rekam_jalan'];
 
     /** Jawaban Google tiruan; diubah per uji. */
     private int $views = 100;
+
+    /** @var list<list<int|string>>|null Baris laporan harian kanal. */
+    private ?array $harian = null;
 
     /** @var list<string> */
     private array $unggahan = ['vid-1', 'vid-2'];
@@ -47,6 +50,9 @@ class RekamTest extends TestCase
     /** Langkah yang membuat jam melompat ke hari berikutnya. */
     private ?string $lompatSaat = null;
 
+    /** @var list<string> Video yang muncul di laporan per periode. */
+    private array $berangka = ['vid-1', 'vid-asing'];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -56,14 +62,14 @@ class RekamTest extends TestCase
         Http::fake(fn (Request $permintaan) => $this->jawab($permintaan));
     }
 
-    public function test_rekaman_pertama_menarik_sembilan_puluh_hari_dan_menyimpan(): void
+    public function test_rekaman_pertama_menarik_seratus_hari_dan_menyimpan(): void
     {
         $a = User::factory()->create();
         $this->kanalMilik($a);
 
         $this->assertSame('Kanal direkam: 1, sebagian: 0, gagal: 0', $this->rekam());
 
-        $this->assertSame(['2026-10-01', '2026-12-30'], $this->rentangHarian()[0]);
+        $this->assertSame(['2026-09-21', '2026-12-30'], $this->rentangHarian()[0]);
         $harian = DB::table('statistik_kanal_harian')->orderBy('tanggal')->get();
         $this->assertSame(['2026-12-27', '2026-12-28', '2026-12-30'], $harian->pluck('tanggal')->all());
         $this->assertSame([100, 0, null], $harian->pluck('views')->all());
@@ -106,6 +112,88 @@ class RekamTest extends TestCase
         $this->assertDatabaseHas('statistik_kanal_harian', ['tanggal' => '2026-12-30', 'sub_total' => 1234]);
     }
 
+    public function test_angka_per_video_diambil_per_periode_dan_tampil_persis(): void
+    {
+        $a = User::factory()->create();
+        $kanal = $this->kanalMilik($a);
+        $this->rekam();
+
+        // Video di luar laporan dan id yang tidak dikenal tidak punya baris.
+        $this->assertSame(3, DB::table('ringkasan_video')->count());
+        $permintaan = Http::recorded(fn (Request $p) => ($p->data()['dimensions'] ?? null) === 'video')
+            ->map(fn (array $r) => $r[0]->data())->values()->all();
+        $this->assertSame(['2026-12-22', '2026-12-01', '2026-09-30'], array_column($permintaan, 'startDate'));
+        $this->assertSame(['2026-12-28', '2026-12-28', '2026-12-28'], array_column($permintaan, 'endDate'));
+        $this->assertSame(['-views', '200'], [$permintaan[0]['sort'], $permintaan[0]['maxResults']]);
+
+        $this->actingAs($a)->getJson("/api/kanal/{$kanal->id}/video?periode=7")
+            ->assertOk()
+            ->assertJsonPath('data.items.0.judul', 'Video vid-1')
+            ->assertJsonPath('data.items.0.views', 107)
+            ->assertJsonPath('data.items.0.menit_ditonton', 40)
+            ->assertJsonPath('data.items.0.sub_masuk', 0)
+            ->assertJsonPath('data.items.1.views', null);
+        $this->getJson("/api/kanal/{$kanal->id}/ringkasan?periode=90")
+            ->assertOk()
+            ->assertJsonPath('data.agregat', ['views' => 700, 'menit_ditonton' => 70, 'sub_masuk' => 7, 'sub_keluar' => 1])
+            ->assertJsonPath('meta.data_sampai', '2026-12-28');
+    }
+
+    public function test_ulang_merekam_walau_hari_ini_sudah_berhasil_dan_mengganti_baris_periode(): void
+    {
+        $this->kanalMilik(User::factory()->create());
+        $this->rekam();
+        $sebelum = $this->jumlahBaris();
+
+        $this->views = 150;
+        $this->berangka = ['vid-2'];
+        $this->assertSame(0, Artisan::call('rekam:jalan', ['--ulang' => true]));
+        $this->assertStringContainsString('Kanal direkam: 1', Artisan::output());
+
+        $this->assertSame(['rekam_jalan' => 2] + $sebelum, ['rekam_jalan' => 2] + $this->jumlahBaris());
+        $this->assertSame(2, DB::table('rekam_jalan')->count());
+        $this->assertSame(
+            ['vid-2'],
+            DB::table('ringkasan_video')->join('video', 'video.id', '=', 'video_id')->distinct()->pluck('youtube_video_id')->all(),
+        );
+        $this->assertDatabaseHas('ringkasan_video', ['periode' => 7, 'views' => 157]);
+    }
+
+    public function test_akhir_periode_tidak_mundur_dari_data_tersimpan(): void
+    {
+        $a = User::factory()->create();
+        $kanal = $this->kanalMilik($a);
+        $this->rekam();
+
+        // Jawaban harian berikutnya berhenti sehari lebih awal daripada yang sudah tersimpan.
+        $this->travel(1)->days();
+        $this->harian = [['2026-12-27', 100, 10, 2, 1]];
+        $this->rekam();
+
+        foreach (['ringkasan_periode', 'ringkasan_video'] as $tabel) {
+            $this->assertSame(['2026-12-28'], DB::table($tabel)->distinct()->pluck('sampai_tanggal')->all(), $tabel);
+        }
+        $this->actingAs($a)->getJson("/api/kanal/{$kanal->id}/video?periode=7")
+            ->assertJsonPath('meta.data_sampai', '2026-12-28')
+            ->assertJsonPath('data.items.0.views', 107);
+    }
+
+    public function test_laporan_periode_per_video_gagal_membiarkan_baris_lama(): void
+    {
+        Exceptions::fake();
+        $a = User::factory()->create();
+        $kanal = $this->kanalMilik($a);
+        $this->rekam();
+
+        $this->travel(1)->days();
+        $this->gagal = ['ringkasanVideo' => [400, 'badRequest']];
+        $this->assertSame('Kanal direkam: 0, sebagian: 1, gagal: 0', $this->rekam());
+
+        $this->assertSame(3, DB::table('ringkasan_video')->count());
+        $this->assertSame(2, DB::table('statistik_video_harian')->count());
+        $this->actingAs($a)->getJson('/api/kanal')->assertJsonPath('data.0.video_gagal', 'ditolak_google');
+    }
+
     public function test_angka_analytics_dan_total_subscriber_tidak_saling_menimpa(): void
     {
         $a = User::factory()->create();
@@ -123,7 +211,7 @@ class RekamTest extends TestCase
         $this->assertDatabaseHas('statistik_kanal_harian', ['tanggal' => '2026-12-30', 'sub_total' => 1234, 'views' => 5]);
     }
 
-    public function test_jeda_panjang_terisi_paling_jauh_sembilan_puluh_hari(): void
+    public function test_jeda_panjang_terisi_paling_jauh_seratus_hari(): void
     {
         $this->kanalMilik(User::factory()->create());
         $this->rekam();
@@ -136,7 +224,7 @@ class RekamTest extends TestCase
         $this->rekam();
 
         $this->assertSame(
-            ['2026-10-01', '2026-12-20', '2026-12-21', '2027-05-20'],
+            ['2026-09-21', '2026-12-20', '2026-12-21', '2027-05-10'],
             array_column($this->rentangHarian(), 0),
         );
     }
@@ -151,7 +239,7 @@ class RekamTest extends TestCase
 
         $this->assertSame('Kanal direkam: 1, sebagian: 0, gagal: 1', $this->rekam(1));
 
-        foreach (['video', 'statistik_kanal_harian', 'ringkasan_periode'] as $tabel) {
+        foreach (['video', 'statistik_kanal_harian', 'ringkasan_periode', 'ringkasan_video'] as $tabel) {
             $this->assertSame([$b->id], DB::table($tabel)->distinct()->pluck('user_id')->all(), $tabel);
         }
         $this->assertDatabaseHas('rekam_jalan', ['kanal_id' => $kanalA->id, 'status' => 'gagal', 'sebab' => 'ditolak_google']);
@@ -221,7 +309,7 @@ class RekamTest extends TestCase
         $this->gagal = [];
         $this->assertSame('Kanal direkam: 1, sebagian: 0, gagal: 0', $this->rekam());
         $this->assertSame(2, DB::table('statistik_video_harian')->count());
-        $this->assertSame('2026-10-02', $this->rentangHarian()[1][0]);
+        $this->assertSame('2026-09-22', $this->rentangHarian()[1][0]);
         $this->actingAs($a)->getJson('/api/kanal')->assertJsonPath('data.0.video_gagal', null);
     }
 
@@ -432,6 +520,10 @@ class RekamTest extends TestCase
             DB::table('statistik_kanal_harian')->insert($milik + ['tanggal' => $tanggal, 'diambil_pada' => now()]);
             DB::table('statistik_video_harian')->insert(['user_id' => $a->id, 'video_id' => $video, 'tanggal' => $tanggal, 'diambil_pada' => now()]);
             DB::table('ringkasan_periode')->insert($milik + ['periode' => 7, 'sampai_tanggal' => $tanggal, 'diambil_pada' => now()]);
+            DB::table('ringkasan_video')->insert([
+                'user_id' => $a->id, 'video_id' => $video, 'periode' => $tanggal === '2023-12-29' ? 7 : 28,
+                'sampai_tanggal' => $tanggal, 'diambil_pada' => now(),
+            ]);
         }
         $jalan = $milik + ['mulai_pada' => now()];
         foreach ([['2026-10-01', 'sukses'], ['2026-10-02', 'sukses'], ['2026-10-03', 'gagal'], ['2026-12-30', 'gagal']] as [$tanggal, $status]) {
@@ -443,6 +535,7 @@ class RekamTest extends TestCase
         $this->assertSame(['2023-12-30'], DB::table('statistik_kanal_harian')->pluck('tanggal')->all());
         $this->assertSame(['2023-12-30'], DB::table('statistik_video_harian')->pluck('tanggal')->all());
         $this->assertSame(['2023-12-30'], DB::table('ringkasan_periode')->pluck('sampai_tanggal')->all());
+        $this->assertSame(['2023-12-30'], DB::table('ringkasan_video')->pluck('sampai_tanggal')->all());
         $this->assertSame(['2026-10-02', '2026-12-30'], DB::table('rekam_jalan')->orderBy('id')->pluck('tanggal_target')->all());
     }
 
@@ -495,6 +588,7 @@ class RekamTest extends TestCase
             str_contains($alamat, '/v3/channels') => 'channels',
             str_contains($alamat, '/v3/playlistItems') => 'playlistItems',
             str_contains($alamat, '/v3/videos') => 'videos',
+            ($isian['dimensions'] ?? null) === 'video' => 'ringkasanVideo',
             default => str_starts_with((string) ($isian['filters'] ?? ''), 'video==') ? 'video' : 'reports',
         };
 
@@ -532,6 +626,7 @@ class RekamTest extends TestCase
                 'contentDetails' => ['duration' => 'PT1H2M3S'],
             ], explode(',', $isian['id']))],
             'video' => $this->laporanVideo($isian),
+            'ringkasanVideo' => $this->laporanRingkasanVideo($isian),
             default => $this->laporanKanal($isian),
         });
     }
@@ -568,7 +663,7 @@ class RekamTest extends TestCase
             return $this->laporan($kolom, [[700, 70, 7, 1]]);
         }
 
-        return $this->laporan(['day', ...$kolom], [['2026-12-27', $this->views, 10, 2, 1], ['2026-12-28', 0, 0, 0, 0]]);
+        return $this->laporan(['day', ...$kolom], $this->harian ?? [['2026-12-27', $this->views, 10, 2, 1], ['2026-12-28', 0, 0, 0, 0]]);
     }
 
     /**
@@ -585,6 +680,22 @@ class RekamTest extends TestCase
         }
 
         return $this->laporan(['day', 'video', ...$metrik], array_map(fn (string $v) => ['2026-12-27', $v, 9, 3, 0], $id));
+    }
+
+    /**
+     * views = panjang rentang + views tiruan, supaya tiap periode bisa dibedakan.
+     *
+     * @param  array<array-key, mixed>  $isian
+     * @return array<string, mixed>
+     */
+    private function laporanRingkasanVideo(array $isian): array
+    {
+        $hari = (int) CarbonImmutable::parse($isian['startDate'])->diffInDays($isian['endDate']) + 1;
+
+        return $this->laporan(
+            ['video', 'views', 'estimatedMinutesWatched', 'subscribersGained'],
+            array_map(fn (string $v) => [$v, $hari + $this->views, 40, 0], $this->berangka),
+        );
     }
 
     /**
