@@ -13,7 +13,7 @@ class PengingatJalankan extends Command
 {
     protected $signature = 'pengingat:jalan';
 
-    protected $description = 'Mengingatkan pengguna yang lama tidak menandai episode terbit';
+    protected $description = 'Mengingatkan pengguna yang lama tidak menandai episode terbit atau punya jadwal tayang dekat';
 
     public function handle(PenggunaAktif $pengguna, LayananPengingat $layanan): int
     {
@@ -26,16 +26,18 @@ class PengingatJalankan extends Command
         $hasil = Cache::lock('pengingat:jalan', 3600)->get(function () use ($pengguna, $layanan): int {
             // Lintas pengguna hanya untuk daftar user_id; pemeriksaannya per pengguna.
             $pemilik = KalenderItem::withoutGlobalScope('pengguna')
-                ->where('status', KalenderItem::TERBIT)->distinct()->pluck('user_id');
+                ->whereIn('status', [KalenderItem::TERBIT, KalenderItem::DIJADWALKAN])->distinct()->pluck('user_id');
             $gagal = 0;
 
             foreach ($pemilik as $userId) {
-                // try-catch: satu pengguna yang gagal tidak menghentikan yang lain.
-                try {
-                    $gagal += $pengguna->sebagai((int) $userId, fn () => $layanan->periksa()) ? 0 : 1;
-                } catch (Throwable $e) {
-                    report($e);
-                    $gagal++;
+                foreach ([$layanan->periksa(...), $layanan->jadwal(...)] as $periksa) {
+                    // try-catch: satu yang gagal tidak menahan jenis pengingat atau pengguna lain.
+                    try {
+                        $gagal += $pengguna->sebagai((int) $userId, $periksa) ? 0 : 1;
+                    } catch (Throwable $e) {
+                        report($e);
+                        $gagal++;
+                    }
                 }
             }
 
