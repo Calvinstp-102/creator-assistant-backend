@@ -43,6 +43,7 @@ Route::middleware('sesi')->group(function (): void {
         Route::put('/pengaturan', [PengaturanController::class, 'simpan']);
         Route::get('/kalender', [KalenderController::class, 'daftar']);
         Route::post('/kalender', [KalenderController::class, 'buat']);
+        Route::get('/kalender/bulan', [KalenderController::class, 'bulan']);
         Route::patch('/kalender/{id}', [KalenderController::class, 'ubah'])->where('id', '[0-9]{1,18}');
         Route::delete('/kalender/{id}', [KalenderController::class, 'hapus'])->where('id', '[0-9]{1,18}');
         Route::get('/percakapan', [PercakapanController::class, 'daftar']);
