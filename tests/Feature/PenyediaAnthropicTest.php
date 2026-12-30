@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Ai\AlatChat;
 use App\Ai\GalatAi;
 use App\Ai\PenyediaAnthropic;
 use GuzzleHttp\Client;
@@ -46,6 +47,40 @@ class PenyediaAnthropicTest extends TestCase
             'system' => 'sistem',
             'messages' => [['role' => 'user', 'content' => 'isi']],
         ], json_decode((string) $permintaan->getBody(), true));
+    }
+
+    public function test_loop_alat_mengirim_balik_blok_apa_adanya(): void
+    {
+        $balasan = fn (string $stop, array $isi) => new Response(200, ['Content-Type' => 'application/json'], (string) json_encode([
+            'id' => 'msg_1', 'type' => 'message', 'role' => 'assistant', 'model' => 'claude-haiku-5-5',
+            'content' => $isi, 'stop_reason' => $stop, 'stop_sequence' => null,
+            'usage' => ['input_tokens' => 1, 'output_tokens' => 2],
+        ]));
+        $mock = new MockHandler([
+            $balasan('tool_use', [
+                ['type' => 'thinking', 'thinking' => '', 'signature' => 'tanda'],
+                ['type' => 'tool_use', 'id' => 'toolu_1', 'name' => 'jadwal_konten', 'input' => (object) []],
+            ]),
+            $balasan('end_turn', [['type' => 'text', 'text' => 'Selesai.']]),
+        ]);
+        $penyedia = $this->penyedia($mock);
+        $alat = app(AlatChat::class)->definisi();
+        $pesan = [['role' => 'user', 'content' => 'isi']];
+
+        $satu = $penyedia->putaran('sistem', $pesan, $alat);
+        $this->assertSame([['id' => 'toolu_1', 'nama' => 'jadwal_konten', 'input' => []]], $satu->panggilan);
+        $pesan[] = ['role' => 'assistant', 'content' => $satu->isi];
+        $pesan[] = ['role' => 'user', 'content' => [['type' => 'tool_result', 'toolUseID' => 'toolu_1', 'content' => '{}']]];
+        $penyedia->putaran('sistem', $pesan, $alat);
+
+        $kirim = json_decode((string) $mock->getLastRequest()?->getBody());
+        $this->assertSame('jadwal_konten', $kirim->tools[3]->name);
+        $this->assertEquals((object) [], $kirim->tools[3]->input_schema->properties);
+        $this->assertFalse($kirim->tools[3]->input_schema->additionalProperties);
+        $this->assertSame(['id'], $kirim->tools[2]->input_schema->required);
+        $this->assertEquals((object) ['type' => 'thinking', 'thinking' => '', 'signature' => 'tanda'], $kirim->messages[1]->content[0]);
+        $this->assertEquals((object) [], $kirim->messages[1]->content[1]->input);
+        $this->assertSame('toolu_1', $kirim->messages[2]->content[0]->tool_use_id);
     }
 
     /**
