@@ -26,6 +26,16 @@ class Notifikasi extends Model
 
     public const JADWAL_DEKAT = 'jadwal_dekat';
 
+    public const TAHAP_TENGGAT = 'tahap_tenggat';
+
+    public const IDE_LAMA = 'ide_lama';
+
+    /** Jenis yang dikirim lewat email pengingat gabungan. */
+    public const PENGINGAT = [self::LAMA_TIDAK_UPLOAD, self::JADWAL_DEKAT, self::TAHAP_TENGGAT, self::IDE_LAMA];
+
+    /** Lebih tua dari ini tidak lagi diemail. */
+    public const HARI_MASIH_DIEMAIL = 3;
+
     public $timestamps = false;
 
     protected $table = 'notifikasi';
