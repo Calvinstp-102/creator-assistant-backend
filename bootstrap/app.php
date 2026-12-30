@@ -1,9 +1,15 @@
 <?php
 
 use App\Exceptions\GalatApi;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Log;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -11,8 +17,22 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        $middleware->group('sesi', [
+            EncryptCookies::class,
+            AddQueuedCookiesToResponse::class,
+            StartSession::class,
+            PreventRequestForgery::class,
+        ]);
+        // Tidak ada halaman masuk di backend: tamu dijawab 401.
+        $middleware->redirectGuestsTo(fn () => null);
+        $middleware->trimStrings(except: ['sandi']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->render(new GalatApi);
+        // Pesan bawaan memuat nilai kueri (judul kanal, email), jadi tidak dicatat.
+        $exceptions->report(function (QueryException $e): bool {
+            Log::error('Kueri basis data gagal.', ['sqlstate' => $e->getCode(), 'sql' => $e->getSql()]);
+
+            return false;
+        });
     })->create();
