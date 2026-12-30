@@ -7,6 +7,7 @@ use App\Google\KlienYoutube;
 use App\Models\Kanal;
 use App\Models\RekamJalan;
 use App\Models\RingkasanPeriode;
+use App\Models\RingkasanVideo;
 use App\Models\StatistikKanalHarian;
 use App\Models\StatistikVideoHarian;
 use App\Models\Video;
@@ -23,7 +24,8 @@ class LayananRekam
 {
     private const ZONA_DATA = 'America/Los_Angeles';
 
-    private const HARI_TARIK_MAKS = 90;
+    /** Periode terpanjang 90 hari berakhir di hari data terakhir, yang tertinggal beberapa hari. */
+    private const HARI_TARIK_MAKS = 100;
 
     /** Angka hari-hari terakhir masih direvisi YouTube, jadi ditarik ulang. */
     private const HARI_TARIK_ULANG = 10;
@@ -108,7 +110,7 @@ class LayananRekam
     }
 
     /**
-     * Sejak sukses terakhir dikurangi masa revisi, paling jauh 90 hari.
+     * Sejak sukses terakhir dikurangi masa revisi, paling jauh HARI_TARIK_MAKS.
      */
     private function awalTarik(Kanal $kanal, CarbonImmutable $hariIni): string
     {
@@ -134,6 +136,7 @@ class LayananRekam
      *     harian: list<array<string, int|string|null>>,
      *     ringkasan: list<array<string, int|string|null>>,
      *     harianVideo: list<array<string, int|string|null>>,
+     *     ringkasanVideo: list<array<string, int|string|null>>|null,
      *     galatVideo: string|null
      * }
      */
@@ -154,8 +157,10 @@ class LayananRekam
         }
         $harian = $this->youtube->harianKanal($token, $id, $mulai, $akhir);
 
+        // Tidak boleh mundur dari data tersimpan: endpoint membaca ringkasan pada tanggal dataSampai.
         $berisi = array_column(array_filter($harian, fn (array $b) => $b['views'] !== null), 'tanggal');
-        $sampai = $berisi === [] ? self::dataSampai($kanal) : (string) max($berisi);
+        $tanggal = array_filter([...$berisi, self::dataSampai($kanal)]);
+        $sampai = $tanggal === [] ? null : (string) max($tanggal);
         $ringkasan = $sampai === null ? [] : $this->ringkasan($token, $id, $sampai);
         $harianVideo = [];
         $galatVideo = null;
@@ -170,6 +175,18 @@ class LayananRekam
             $galatVideo = $this->sebab($e);
         }
 
+        $ringkasanVideo = null;
+
+        // try-catch: sama seperti di atas; null berarti baris lama dibiarkan.
+        try {
+            if ($sampai !== null) {
+                $ringkasanVideo = $this->ringkasanVideo($token, $id, $sampai);
+            }
+        } catch (GalatGoogle $e) {
+            report($e);
+            $galatVideo = $this->sebab($e);
+        }
+
         return [
             'kanal' => $profil,
             'unggahan' => $unggahan,
@@ -177,6 +194,7 @@ class LayananRekam
             'harian' => $harian,
             'ringkasan' => $ringkasan,
             'harianVideo' => $harianVideo,
+            'ringkasanVideo' => $ringkasanVideo,
             'galatVideo' => $galatVideo,
         ];
     }
@@ -196,6 +214,26 @@ class LayananRekam
 
             if ($angka !== null) {
                 $hasil[] = $angka + ['periode' => $periode, 'sampai_tanggal' => $sampai];
+            }
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Ketiga periode harus berhasil; sebagian saja tidak dipakai.
+     *
+     * @return list<array<string, int|string|null>> kolom: video, periode, sampai_tanggal, angka
+     */
+    private function ringkasanVideo(#[SensitiveParameter] string $token, string $kanal, string $sampai): array
+    {
+        $hasil = [];
+
+        foreach (RingkasanPeriode::PERIODE as $periode) {
+            $awal = CarbonImmutable::parse($sampai)->subDays($periode - 1)->toDateString();
+
+            foreach ($this->youtube->ringkasanVideo($token, $kanal, $awal, $sampai) as $baris) {
+                $hasil[] = $baris + ['periode' => $periode, 'sampai_tanggal' => $sampai];
             }
         }
 
@@ -259,6 +297,7 @@ class LayananRekam
             );
 
             $this->simpanVideo($terkini, $data);
+            $this->simpanRingkasanVideo($terkini, $data['ringkasanVideo']);
 
             return true;
         });
@@ -307,6 +346,37 @@ class LayananRekam
                 ['video_id', 'user_id', 'tanggal'],
                 ['views', 'menit_ditonton', 'sub_masuk', 'diambil_pada'],
             );
+        }
+    }
+
+    /**
+     * Mengganti seluruh baris periode kanal ini; video yang tidak lagi ada di laporan menjadi tanpa angka.
+     *
+     * @param  list<array<string, int|string|null>>|null  $ringkasan  null: laporan gagal atau belum ada data
+     */
+    private function simpanRingkasanVideo(Kanal $kanal, ?array $ringkasan): void
+    {
+        if ($ringkasan === null) {
+            return;
+        }
+
+        $idVideo = Video::where('kanal_id', $kanal->id)->pluck('id', 'youtube_video_id');
+        RingkasanVideo::whereIn('video_id', $idVideo->values())->delete();
+
+        $sekarang = now();
+        $baris = [];
+
+        foreach ($ringkasan as $isi) {
+            $id = $idVideo->get($isi['video']);
+
+            if ($id !== null) {
+                unset($isi['video']);
+                $baris[] = $isi + ['video_id' => $id, 'user_id' => $kanal->user_id, 'diambil_pada' => $sekarang];
+            }
+        }
+
+        foreach (array_chunk($baris, 1000) as $potongan) {
+            RingkasanVideo::insert($potongan);
         }
     }
 
