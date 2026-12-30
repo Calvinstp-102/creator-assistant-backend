@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\AkunController;
 use App\Http\Controllers\DataKanalController;
+use App\Http\Controllers\EpisodeController;
+use App\Http\Controllers\IdeController;
 use App\Http\Controllers\KalenderController;
 use App\Http\Controllers\KanalController;
 use App\Http\Controllers\KesehatanController;
@@ -46,6 +48,16 @@ Route::middleware('sesi')->group(function (): void {
         Route::get('/kalender/bulan', [KalenderController::class, 'bulan']);
         Route::patch('/kalender/{id}', [KalenderController::class, 'ubah'])->where('id', '[0-9]{1,18}');
         Route::delete('/kalender/{id}', [KalenderController::class, 'hapus'])->where('id', '[0-9]{1,18}');
+        Route::get('/kalender/{id}/tahap', [EpisodeController::class, 'tahap'])->where('id', '[0-9]{1,18}');
+        Route::post('/kalender/{id}/tahap', [EpisodeController::class, 'siapkan'])->where('id', '[0-9]{1,18}');
+        Route::patch('/kalender/{id}/tahap/{tahap}', [EpisodeController::class, 'ubahTahap'])
+            ->where(['id' => '[0-9]{1,18}', 'tahap' => 'riset|rekam|edit|unggah|klip|bagikan']);
+        Route::get('/kalender/{id}/angka', [EpisodeController::class, 'angka'])->where('id', '[0-9]{1,18}');
+        Route::get('/ide', [IdeController::class, 'daftar']);
+        Route::post('/ide', [IdeController::class, 'buat']);
+        Route::patch('/ide/{id}', [IdeController::class, 'ubah'])->where('id', '[0-9]{1,18}');
+        Route::delete('/ide/{id}', [IdeController::class, 'hapus'])->where('id', '[0-9]{1,18}');
+        Route::post('/ide/{id}/jadikan-episode', [IdeController::class, 'jadikanEpisode'])->where('id', '[0-9]{1,18}');
         Route::get('/percakapan', [PercakapanController::class, 'daftar']);
         Route::post('/percakapan', [PercakapanController::class, 'buat'])->middleware('throttle:percakapan');
         Route::delete('/percakapan/{id}', [PercakapanController::class, 'hapus'])->where('id', '[0-9]{1,18}');
