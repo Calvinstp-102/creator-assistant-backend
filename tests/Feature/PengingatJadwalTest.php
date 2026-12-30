@@ -2,8 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Mail\PengingatJadwal;
-use App\Mail\PengingatUpload;
+use App\Mail\PengingatGabungan;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -41,8 +40,8 @@ class PengingatJadwalTest extends TestCase
 
         $this->assertSame([0, 1, 2, 3], $this->sisa($a));
         Mail::assertSentCount(1);
-        Mail::assertSent(PengingatJadwal::class, fn (PengingatJadwal $s) => $s->hasTo($a->email)
-            && array_column($s->episode, 'sisa_hari') === [0, 1, 2, 3]);
+        Mail::assertSent(PengingatGabungan::class, fn (PengingatGabungan $s) => $s->hasTo($a->email)
+            && array_column($s->jadwal, 'sisa') === [0, 1, 2, 3]);
     }
 
     public function test_tahap_h3_lalu_h1_masing_masing_sekali(): void
@@ -86,7 +85,8 @@ class PengingatJadwalTest extends TestCase
         $this->ingatkan();
 
         $this->assertSame([1, 2], $this->sisa($a));
-        Mail::assertSentCount(2);
+        // Paling banyak satu email per hari.
+        Mail::assertSentCount(1);
     }
 
     public function test_hari_dihitung_di_zona_pengguna(): void
@@ -110,7 +110,7 @@ class PengingatJadwalTest extends TestCase
         $this->ingatkan();
 
         Mail::assertSentCount(2);
-        Mail::assertSent(PengingatJadwal::class, function (PengingatJadwal $s) use ($a) {
+        Mail::assertSent(PengingatGabungan::class, function (PengingatGabungan $s) use ($a) {
             if (! $s->hasTo($a->email)) {
                 return false;
             }
@@ -153,7 +153,7 @@ class PengingatJadwalTest extends TestCase
         Mail::assertNothingSent();
     }
 
-    public function test_email_gagal_tidak_diulang_dan_tidak_menahan_yang_lain(): void
+    public function test_email_gagal_tidak_menahan_yang_lain(): void
     {
         [$a, $b] = [$this->pengguna(), $this->pengguna()];
         foreach ([$a, $b] as $user) {
@@ -166,15 +166,10 @@ class PengingatJadwalTest extends TestCase
         Log::spy();
 
         $this->assertSame(1, Artisan::call('pengingat:jalan'));
-        $this->assertSame(0, Artisan::call('pengingat:jalan'));
 
-        foreach (['Email pengingat gagal.', 'Email pengingat jadwal gagal.'] as $pesan) {
-            Log::shouldHaveReceived('warning')
-                ->withArgs(fn (string $p, array $k) => $p === $pesan && $k['jenis'] === TransportException::class)->twice();
-        }
-        $this->assertSame(4, DB::table('notifikasi')->count());
-        Mail::fake();
-        Mail::assertNotSent(PengingatUpload::class);
+        Log::shouldHaveReceived('warning')
+            ->withArgs(fn (string $p, array $k) => $p === 'Email pengingat gagal.' && $k['jenis'] === TransportException::class)->twice();
+        $this->assertSame(4, DB::table('notifikasi')->whereNull('diemail_pada')->count());
     }
 
     public function test_bulan_menurut_tanggal_terbit_lalu_jadwal(): void
@@ -214,7 +209,7 @@ class PengingatJadwalTest extends TestCase
 
         $this->ingatkan();
 
-        Mail::assertSent(PengingatJadwal::class, function (PengingatJadwal $s) {
+        Mail::assertSent(PengingatGabungan::class, function (PengingatGabungan $s) {
             $s->assertSeeInText('- Satu Baris palsu (2027-01-01');
 
             return true;
