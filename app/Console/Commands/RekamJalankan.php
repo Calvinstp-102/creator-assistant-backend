@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Cache;
 
 class RekamJalankan extends Command
 {
-    protected $signature = 'rekam:jalan';
+    protected $signature = 'rekam:jalan {--ulang : Merekam walau hari ini sudah berhasil}';
 
     protected $description = 'Merekam angka kanal aktif yang belum direkam hari ini';
 
@@ -38,7 +38,8 @@ class RekamJalankan extends Command
         foreach ($pemilik as $userId) {
             $pengguna->sebagai((int) $userId, function () use ($layanan, &$jumlah): void {
                 foreach (Kanal::where('status', Kanal::AKTIF)->orderBy('id')->get() as $kanal) {
-                    $status = $layanan->sudahDirekamHariIni($kanal) ? null : $layanan->rekam($kanal);
+                    $lewati = ! $this->option('ulang') && $layanan->sudahDirekamHariIni($kanal);
+                    $status = $lewati ? null : $layanan->rekam($kanal);
 
                     if ($status !== null) {
                         $jumlah[$status]++;
