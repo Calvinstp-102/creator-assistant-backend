@@ -1,0 +1,150 @@
+<?php
+
+namespace App\Layanan;
+
+use App\Google\GalatGoogle;
+use App\Google\KlienGoogle;
+use App\Google\TokenGoogle;
+use App\Mail\KanalTerputus;
+use App\Models\Kanal;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+
+/**
+ * Semua method bekerja atas pengguna aktif.
+ */
+class LayananKanal
+{
+    public function __construct(private readonly KlienGoogle $google) {}
+
+    /**
+     * Menyimpan kanal hasil OAuth. Mengembalikan kode hasil untuk halaman kanal.
+     */
+    public function sambungkan(User $user, TokenGoogle $token): string
+    {
+        if (array_diff(KlienGoogle::SCOPE, $token->scope) !== []) {
+            return $this->tolak($token, 'izin_tidak_lengkap');
+        }
+
+        if ($token->refresh === null) {
+            return $this->tolak($token, 'tanpa_refresh_token');
+        }
+
+        // try-catch: token sudah terbit, jadi harus dibereskan bila kanal gagal dibaca.
+        try {
+            $kanal = $this->google->kanalSaya($token->akses);
+        } catch (GalatGoogle $e) {
+            $this->buang($token);
+
+            throw $e;
+        }
+
+        if ($kanal === null) {
+            return $this->tolak($token, 'tanpa_kanal');
+        }
+
+        $tersimpan = DB::transaction(function () use ($user, $token, $kanal): bool {
+            // Dua balikan bersamaan tidak boleh menghasilkan dua kanal.
+            User::whereKey($user->id)->lockForUpdate()->first();
+
+            // Dikunci supaya tidak dihapus perintah kedaluwarsa di antara baca dan simpan.
+            $lama = Kanal::lockForUpdate()->first();
+
+            if ($lama !== null && $lama->youtube_channel_id !== $kanal['id']) {
+                return false;
+            }
+
+            ($lama ?? new Kanal)->fill([
+                'youtube_channel_id' => $kanal['id'],
+                'judul' => $kanal['judul'],
+                'judul_diambil_pada' => $kanal['judul'] === null ? null : now(),
+                'refresh_token' => $token->refresh,
+                'status' => Kanal::AKTIF,
+                'status_sebab' => null,
+                'terputus_pada' => null,
+            ])->save();
+
+            return true;
+        });
+
+        return $tersimpan ? 'tersambung' : $this->tolak($token, 'kanal_berbeda');
+    }
+
+    /**
+     * Access token untuk kanal aktif; null bila kanal terputus.
+     */
+    public function tokenAkses(Kanal $kanal): ?string
+    {
+        if ($kanal->refresh_token === null) {
+            return null;
+        }
+
+        // try-catch: hanya invalid_grant yang berarti izin mati, gangguan lain diteruskan.
+        try {
+            return $this->google->segarkan($kanal->refresh_token);
+        } catch (GalatGoogle $e) {
+            if ($e->kodeGoogle !== 'invalid_grant') {
+                throw $e;
+            }
+        }
+
+        $this->tandaiTokenMati($kanal);
+
+        return null;
+    }
+
+    /**
+     * false bila akses di Google harus dicabut sendiri oleh pengguna.
+     */
+    public function cabut(Kanal $kanal): bool
+    {
+        // Token mati berarti izinnya sudah tidak berlaku di Google.
+        if ($kanal->refresh_token === null) {
+            return $kanal->status_sebab === Kanal::TOKEN_MATI;
+        }
+
+        return $this->google->cabut($kanal->refresh_token);
+    }
+
+    private function tandaiTokenMati(Kanal $kanal): void
+    {
+        // Syarat token lama: sambung ulang yang terjadi bersamaan tidak tertimpa, email sekali saja.
+        $berubah = Kanal::whereKey($kanal->id)
+            ->where('refresh_token', $kanal->getRawOriginal('refresh_token'))
+            ->update([
+                'refresh_token' => null,
+                'status' => Kanal::TERPUTUS,
+                'status_sebab' => Kanal::TOKEN_MATI,
+                'terputus_pada' => now(),
+            ]);
+
+        $kanal->refresh();
+
+        $hapusPada = $kanal->dihapusPada();
+
+        if ($berubah === 1 && $hapusPada !== null) {
+            $user = User::findOrFail($kanal->user_id);
+
+            Mail::to($user->email)->send(new KanalTerputus($hapusPada->setTimezone($user->zona_waktu)));
+        }
+    }
+
+    private function tolak(TokenGoogle $token, string $kode): string
+    {
+        $this->buang($token);
+
+        return $kode;
+    }
+
+    /**
+     * Mencabut token yang tidak dipakai. Dilewati bila ada kanal aktif: pencabutan
+     * mengenai seluruh izin akun Google, jadi token kanal itu ikut mati.
+     */
+    private function buang(TokenGoogle $token): void
+    {
+        if (! Kanal::where('status', Kanal::AKTIF)->exists()) {
+            $this->google->cabut($token->refresh ?? $token->akses);
+        }
+    }
+}
