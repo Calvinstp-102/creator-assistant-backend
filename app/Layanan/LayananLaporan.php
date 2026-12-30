@@ -266,7 +266,7 @@ class LayananLaporan
         try {
             $pengirim->to($user->email)->send($surat);
         } catch (Throwable $e) {
-            if ($this->belumTerkirim($e)) {
+            if (self::belumTerkirim($e)) {
                 LaporanMingguan::whereKey($laporan->id)->update(['diklaim_pada' => null]);
             }
 
@@ -281,7 +281,8 @@ class LayananLaporan
         return true;
     }
 
-    private function belumTerkirim(Throwable $e): bool
+    /** true hanya bila email pasti belum keluar. */
+    public static function belumTerkirim(Throwable $e): bool
     {
         if (! $e instanceof TransportExceptionInterface) {
             return false;
