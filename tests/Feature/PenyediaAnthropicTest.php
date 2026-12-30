@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Ai\AlatChat;
 use App\Ai\GalatAi;
 use App\Ai\PenyediaAnthropic;
+use Closure;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Exception\NetworkTimeoutException;
@@ -116,6 +117,47 @@ class PenyediaAnthropicTest extends TestCase
 
         // Tanpa percobaan ulang: antrean tiruan hanya satu.
         $this->assertSame(0, $mock->count());
+    }
+
+    public function test_putaran_diulang_sekali_hanya_bila_belum_terkirim(): void
+    {
+        $permintaan = new Request('POST', 'https://api.anthropic.com/v1/messages');
+        $putus = new ConnectException('gagal', $permintaan);
+        $berhasil = new Response(200, ['Content-Type' => 'application/json'], (string) json_encode([
+            'id' => 'msg_1', 'type' => 'message', 'role' => 'assistant', 'model' => 'claude-haiku-5-5',
+            'content' => [['type' => 'text', 'text' => 'Halo.']], 'stop_reason' => 'end_turn', 'stop_sequence' => null,
+            'usage' => ['input_tokens' => 1, 'output_tokens' => 2],
+        ]));
+        $pesan = [['role' => 'user', 'content' => 'isi']];
+
+        $mock = new MockHandler([$putus, $berhasil]);
+        $this->assertSame('Halo.', $this->penyedia($mock)->putaran('sistem', $pesan, [])->jawaban->teks);
+        $this->assertSame(0, $mock->count());
+
+        // Dua kali putus: berhenti; yang ketiga tidak dipakai.
+        $mock = new MockHandler([$putus, $putus, $berhasil]);
+        $this->assertFalse($this->galat(fn () => $this->penyedia($mock)->putaran('sistem', $pesan, []))->mungkinTertagih);
+        $this->assertSame(1, $mock->count());
+
+        $mock = new MockHandler([new NetworkTimeoutException('habis', $permintaan), $berhasil]);
+        $this->assertTrue($this->galat(fn () => $this->penyedia($mock)->putaran('sistem', $pesan, []))->mungkinTertagih);
+        $this->assertSame(1, $mock->count());
+
+        // Narasi laporan tidak diulang.
+        $mock = new MockHandler([$putus, $berhasil]);
+        $this->galat(fn () => $this->penyedia($mock)->hasilkan('sistem', 'isi'));
+        $this->assertSame(1, $mock->count());
+    }
+
+    private function galat(Closure $panggil): GalatAi
+    {
+        try {
+            $panggil();
+        } catch (GalatAi $e) {
+            return $e;
+        }
+
+        $this->fail('Seharusnya gagal.');
     }
 
     public function test_tanpa_kunci_tidak_siap(): void
