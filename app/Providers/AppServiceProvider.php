@@ -31,6 +31,7 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
         RateLimiter::for('undangan', fn (Request $request) => Limit::perMinute(10)->by((string) $request->ip()));
+        RateLimiter::for('percakapan', fn (Request $request) => Limit::perMinute(30)->by((string) $request->user()?->getAuthIdentifier()));
         RateLimiter::for('hapus-akun', fn (Request $request) => Limit::perMinute(5)->by((string) $request->user()?->getAuthIdentifier()));
     }
 }
