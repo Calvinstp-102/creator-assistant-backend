@@ -82,7 +82,11 @@ class LayananKanal
 
         // try-catch: hanya invalid_grant yang berarti izin mati, gangguan lain diteruskan.
         try {
-            return $this->google->segarkan($kanal->refresh_token);
+            $token = $this->google->segarkan($kanal->refresh_token);
+            $kanal->izin_dicek_pada = now();
+            $kanal->save();
+
+            return $token;
         } catch (GalatGoogle $e) {
             if ($e->kodeGoogle !== 'invalid_grant') {
                 throw $e;
