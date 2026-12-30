@@ -27,10 +27,29 @@ class PenyediaAnthropic implements PenyediaAi
 
     public function hasilkan(string $sistem, string $isi): JawabanAi
     {
-        return $this->putaran($sistem, [['role' => 'user', 'content' => $isi]], [])->jawaban;
+        return $this->kirim($sistem, [['role' => 'user', 'content' => $isi]], [])->jawaban;
     }
 
+    /** Chat: diulang sekali hanya bila permintaan pasti belum terkirim, jadi tidak tertagih dua kali. */
     public function putaran(string $sistem, array $pesan, array $alat): PutaranAi
+    {
+        // try-catch: percobaan ulang; narasi laporan (hasilkan) tidak lewat sini.
+        try {
+            return $this->kirim($sistem, $pesan, $alat);
+        } catch (GalatAi $e) {
+            if (! $e->belumTerkirim) {
+                throw $e;
+            }
+
+            return $this->kirim($sistem, $pesan, $alat);
+        }
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $pesan
+     * @param  list<array<string, mixed>>  $alat
+     */
+    private function kirim(string $sistem, array $pesan, array $alat): PutaranAi
     {
         // try-catch: galat diringkas jadi "mungkin tertagih atau tidak" untuk pembukuan biaya.
         try {
@@ -62,7 +81,9 @@ class PenyediaAnthropic implements PenyediaAi
 
             throw new GalatAi($status >= 500 || $status === 408, "status {$status}");
         } catch (APIConnectionException $e) {
-            throw new GalatAi(! $this->belumTerkirim($e), 'sambungan');
+            $belum = $this->belumTerkirim($e);
+
+            throw new GalatAi(! $belum, 'sambungan', $belum);
         } catch (Throwable $e) {
             throw new GalatAi(true, $e::class);
         }
