@@ -1,0 +1,136 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Ide;
+use App\Models\KalenderItem;
+use App\Models\Notifikasi;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+class IdeController extends Controller
+{
+    private const PER_HALAMAN = 25;
+
+    public function daftar(Request $request): JsonResponse
+    {
+        $halaman = (int) ($request->validate(
+            ['halaman' => ['sometimes', 'integer', 'min:1', 'max:1000000']],
+            ['halaman.*' => 'Halaman tidak valid.'],
+        )['halaman'] ?? 1);
+
+        $total = Ide::count();
+        $items = Ide::orderByRaw('case when status = ? then 0 else 1 end', [Ide::AKTIF])
+            ->orderByDesc('disentuh_pada')->orderByDesc('id')
+            ->forPage($halaman, self::PER_HALAMAN)->get()
+            ->map(fn (Ide $i) => $i->ringkas());
+
+        return $this->sukses([
+            'items' => $items,
+            'halaman' => $halaman,
+            'total_halaman' => (int) ceil($total / self::PER_HALAMAN),
+            'total' => $total,
+        ], kecukupan: $total === 0 ? 'kosong' : 'cukup');
+    }
+
+    public function buat(Request $request): JsonResponse
+    {
+        $isian = $this->isian($request, ['required']);
+
+        $ide = Ide::create([
+            'judul' => $isian['judul'],
+            'catatan' => $isian['catatan'] ?? null,
+            'status' => Ide::AKTIF,
+            'disentuh_pada' => now(),
+        ]);
+
+        return $this->sukses($ide->ringkas(), 201);
+    }
+
+    public function ubah(string $id, Request $request): JsonResponse
+    {
+        $ide = DB::transaction(function () use ($id, $request): Ide {
+            $ide = Ide::lockForUpdate()->findOrFail((int) $id);
+            Gate::authorize('update', $ide);
+
+            $ide->fill($this->isian($request, ['sometimes', 'required']));
+            $ide->disentuh_pada = now();
+            $ide->save();
+
+            return $ide;
+        });
+
+        return $this->sukses($ide->ringkas());
+    }
+
+    public function hapus(string $id): Response
+    {
+        $ide = Ide::findOrFail((int) $id);
+        Gate::authorize('delete', $ide);
+
+        // Ide dulu: menunggu pengingat yang sedang menguncinya, lalu notifikasinya (memuat judul) ikut terhapus.
+        DB::transaction(function () use ($ide): void {
+            $ide->delete();
+            Notifikasi::where('jenis', Notifikasi::IDE_LAMA)->where('kunci_dedup', 'like', "ide:{$ide->id}:%")->delete();
+        });
+
+        return response()->noContent();
+    }
+
+    public function jadikanEpisode(string $id, Request $request): JsonResponse
+    {
+        // Dikunci: dua permintaan bersamaan tidak membuat dua episode.
+        $item = DB::transaction(function () use ($id, $request): KalenderItem {
+            $ide = Ide::lockForUpdate()->findOrFail((int) $id);
+            Gate::authorize('update', $ide);
+
+            $jadwal = $request->validate(
+                ['jadwal_pada' => ['sometimes', 'nullable', 'date_format:Y-m-d', 'after_or_equal:1900-01-01']],
+                ['jadwal_pada.*' => 'Tanggal jadwal tidak valid.'],
+            )['jadwal_pada'] ?? null;
+
+            if ($ide->status === Ide::DIPAKAI) {
+                throw ValidationException::withMessages(['ide' => 'Ide ini sudah dijadikan episode.']);
+            }
+
+            $item = KalenderItem::create([
+                'judul' => $ide->judul,
+                'jadwal_pada' => $jadwal,
+                'status' => $jadwal === null ? 'ide' : KalenderItem::DIJADWALKAN,
+            ]);
+            $ide->update(['status' => Ide::DIPAKAI, 'disentuh_pada' => now()]);
+
+            return $item->refresh();
+        });
+
+        return $this->sukses($item->ringkas(), 201);
+    }
+
+    /**
+     * @param  list<string>  $wajibJudul
+     * @return array<string, string|null>
+     */
+    private function isian(Request $request, array $wajibJudul): array
+    {
+        $aturan = [
+            'judul' => [...$wajibJudul, 'string', 'max:200'],
+            'catatan' => ['sometimes', 'nullable', 'string', 'max:2000'],
+        ];
+
+        // Status hanya boleh diubah, bukan ditentukan saat membuat.
+        if ($request->isMethod('patch')) {
+            $aturan['status'] = ['sometimes', 'required', 'string', Rule::in([Ide::AKTIF, Ide::ARSIP])];
+        }
+
+        return $request->validate($aturan, [
+            'judul.*' => 'Judul wajib diisi, paling panjang 200 huruf.',
+            'catatan.*' => 'Catatan paling panjang 2000 huruf.',
+            'status.*' => 'Status tidak dikenal.',
+        ]);
+    }
+}
