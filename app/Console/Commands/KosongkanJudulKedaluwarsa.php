@@ -5,6 +5,8 @@ namespace App\Console\Commands;
 use App\Isolasi\PenggunaAktif;
 use App\Models\Kanal;
 use App\Models\LaporanMingguan;
+use App\Models\Percakapan;
+use App\Models\Pesan;
 use App\Models\Video;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
@@ -13,7 +15,7 @@ class KosongkanJudulKedaluwarsa extends Command
 {
     protected $signature = 'kanal:kosongkan-judul';
 
-    protected $description = 'Mengosongkan judul kanal, metadata video, dan narasi laporan yang lewat batas simpan';
+    protected $description = 'Mengosongkan judul kanal, metadata video, dan narasi laporan, serta menghapus chat yang lewat batas simpan';
 
     public function handle(PenggunaAktif $pengguna): int
     {
@@ -24,17 +26,31 @@ class KosongkanJudulKedaluwarsa extends Command
         $narasiLewat = fn (Builder $kueri) => $kueri->whereNotNull('narasi')
             ->whereRaw('coalesce(narasi_judul_pada, narasi_dibuat_pada) <= ?', [$batas]);
 
+        // Chat bisa memuat judul: pesan dihitung dari metadata tertua yang terbawa.
+        $pesanLewat = fn (Builder $kueri) => $kueri->whereRaw('coalesce(judul_pada, dibuat_pada) <= ?', [$batas]);
+        $percakapanLama = fn (Builder $kueri) => $kueri->where('diperbarui_pada', '<=', $batas);
+        // Judul percakapan dikosongkan walau percakapannya masih dipakai.
+        $judulLewat = fn (Builder $kueri) => $kueri->whereNotNull('judul')
+            ->whereRaw('coalesce(judul_pada, dibuat_pada) <= ?', [$batas]);
+
         // Lintas pengguna hanya untuk daftar user_id; perubahannya per pengguna.
         $pemilik = Kanal::withoutGlobalScope('pengguna')->where($lewat)->distinct()->pluck('user_id')
             ->merge(Video::withoutGlobalScope('pengguna')->where($videoLewat)->distinct()->pluck('user_id'))
             ->merge(LaporanMingguan::withoutGlobalScope('pengguna')->where($narasiLewat)->distinct()->pluck('user_id'))
+            ->merge(Pesan::withoutGlobalScope('pengguna')->where($pesanLewat)->distinct()->pluck('user_id'))
+            ->merge(Percakapan::withoutGlobalScope('pengguna')->where($percakapanLama)->distinct()->pluck('user_id'))
+            ->merge(Percakapan::withoutGlobalScope('pengguna')->where($judulLewat)->distinct()->pluck('user_id'))
             ->unique();
 
         $jumlah = 0;
         $jumlahVideo = 0;
         $jumlahNarasi = 0;
+        $jumlahPesan = 0;
         foreach ($pemilik as $userId) {
-            $pengguna->sebagai((int) $userId, function () use ($lewat, $videoLewat, $narasiLewat, &$jumlah, &$jumlahVideo, &$jumlahNarasi): void {
+            $pengguna->sebagai((int) $userId, function () use ($lewat, $videoLewat, $narasiLewat, $pesanLewat, $percakapanLama, $judulLewat, &$jumlah, &$jumlahVideo, &$jumlahNarasi, &$jumlahPesan): void {
+                $jumlahPesan += Pesan::where($pesanLewat)->delete();
+                Percakapan::where($percakapanLama)->delete();
+                Percakapan::where($judulLewat)->update(['judul' => null, 'judul_pada' => null]);
                 $jumlahNarasi += LaporanMingguan::where($narasiLewat)->update(['narasi' => null]);
                 $jumlah += Kanal::where($lewat)->update(['judul' => null, 'judul_diambil_pada' => null]);
                 // Baris video tetap supaya angkanya tidak ikut terhapus.
@@ -47,7 +63,7 @@ class KosongkanJudulKedaluwarsa extends Command
             });
         }
 
-        $this->info("Judul dikosongkan: {$jumlah}, video: {$jumlahVideo}, narasi: {$jumlahNarasi}");
+        $this->info("Judul dikosongkan: {$jumlah}, video: {$jumlahVideo}, narasi: {$jumlahNarasi}, pesan chat: {$jumlahPesan}");
 
         return self::SUCCESS;
     }
