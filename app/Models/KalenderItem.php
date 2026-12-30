@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Models;
+
+use App\Isolasi\MilikPengguna;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Tanggal disimpan dan dikirim apa adanya (Y-m-d), tanpa konversi zona.
+ *
+ * @property int $id
+ * @property int $user_id
+ * @property string $judul
+ * @property string|null $jadwal_pada
+ * @property string $status
+ * @property string|null $terbit_pada
+ */
+class KalenderItem extends Model
+{
+    use MilikPengguna;
+
+    public const STATUS = ['ide', 'dijadwalkan', 'terbit', 'batal'];
+
+    public const TERBIT = 'terbit';
+
+    protected $table = 'kalender_item';
+
+    protected $guarded = [];
+
+    /**
+     * @return array{id: int, judul: string, jadwal_pada: string|null, status: string, terbit_pada: string|null}
+     */
+    public function ringkas(): array
+    {
+        return [
+            'id' => $this->id,
+            'judul' => $this->judul,
+            'jadwal_pada' => $this->jadwal_pada,
+            'status' => $this->status,
+            'terbit_pada' => $this->terbit_pada,
+        ];
+    }
+}
