@@ -1,6 +1,32 @@
 <?php
 
+use App\Http\Controllers\AkunController;
+use App\Http\Controllers\KanalController;
 use App\Http\Controllers\KesehatanController;
+use App\Http\Controllers\OauthController;
+use App\Http\Controllers\SesiController;
+use App\Http\Controllers\UndanganController;
 use Illuminate\Support\Facades\Route;
 
+// Tanpa sesi: harus tetap menjawab 503 saat basis data mati.
 Route::get('/kesehatan', KesehatanController::class);
+
+Route::middleware('sesi')->group(function (): void {
+    Route::get('/csrf', fn () => response()->noContent());
+
+    Route::post('/undangan/terima', [UndanganController::class, 'terima'])->middleware('throttle:undangan');
+    Route::post('/login', [SesiController::class, 'masuk'])->middleware('throttle:masuk');
+
+    // Tanpa sesi dialihkan ke halaman masuk, bukan 401.
+    Route::get('/kanal/oauth/kembali', [OauthController::class, 'kembali']);
+    // Navigasi peramban: tamu diperiksa di controller supaya bisa dialihkan.
+    Route::get('/kanal/oauth/mulai', [OauthController::class, 'mulai']);
+
+    Route::middleware('auth:web')->group(function (): void {
+        Route::post('/logout', [SesiController::class, 'keluar']);
+        Route::get('/saya', [SesiController::class, 'saya']);
+        Route::delete('/akun', [AkunController::class, 'hapus'])->middleware('throttle:hapus-akun');
+        Route::get('/kanal', [KanalController::class, 'daftar']);
+        Route::delete('/kanal/{id}', [KanalController::class, 'putus'])->where('id', '[0-9]{1,18}');
+    });
+});
