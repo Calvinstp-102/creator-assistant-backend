@@ -51,7 +51,7 @@ class LaporanTest extends TestCase
         Mail::assertSent(LaporanMingguanSurat::class, function (LaporanMingguanSurat $surat) use ($a): bool {
             $isi = view('surat.laporan-mingguan', $surat->buildViewData())->render();
 
-            return $surat->hasTo($a->email)
+            return $surat->hasTo($a->email) && $surat->dariAi
                 && str_contains($isi, 'Penayangan: minggu ini 1.021, minggu lalu 1.014')
                 && str_contains($isi, 'Waktu tonton (menit): minggu ini 70') && str_contains($isi, 'Subscriber hilang: minggu ini 1')
                 && str_contains($isi, 'Laporan minggu 21 Desember 2026 sampai 27 Desember 2026')
@@ -235,6 +235,19 @@ class LaporanTest extends TestCase
 
         $this->assertDatabaseHas('laporan_mingguan', ['narasi' => LayananLaporan::NARASI_BAKU, 'narasi_dari_ai' => false]);
         Mail::assertSentCount(1);
+        Mail::assertSent(LaporanMingguanSurat::class, fn (LaporanMingguanSurat $surat): bool => ! $surat->dariAi);
+    }
+
+    public function test_narasi_yang_sudah_dikosongkan_tidak_disebut_tulisan_ai(): void
+    {
+        Mail::fake();
+        $this->akun();
+        $this->kirim();
+        DB::table('laporan_mingguan')->update(['narasi' => null, 'terkirim_pada' => null, 'diklaim_pada' => null]);
+
+        $this->kirim();
+
+        Mail::assertSent(LaporanMingguanSurat::class, fn (LaporanMingguanSurat $surat): bool => $surat->narasi === LayananLaporan::NARASI_BAKU && ! $surat->dariAi);
     }
 
     public function test_narasi_yang_terputus_sebelum_selesai_tidak_dipanggil_ulang(): void
