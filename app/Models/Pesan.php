@@ -21,7 +21,7 @@ use Illuminate\Support\Carbon;
  */
 class Pesan extends Model
 {
-    use MilikPengguna;
+    use BerUuid, MilikPengguna;
 
     public const PENGGUNA = 'pengguna';
 
@@ -49,7 +49,7 @@ class Pesan extends Model
     public function ringkas(): array
     {
         return [
-            'id' => $this->id,
+            'id' => $this->uuid,
             'peran' => $this->peran,
             'isi' => $this->isi,
             'ditolak' => $this->ditolak,
