@@ -56,7 +56,7 @@ class DataKanalController extends Controller
 
     private function kanal(string $id): Kanal
     {
-        $kanal = Kanal::findOrFail((int) $id);
+        $kanal = Kanal::where('uuid', $id)->firstOrFail();
         Gate::authorize('view', $kanal);
 
         return $kanal;
