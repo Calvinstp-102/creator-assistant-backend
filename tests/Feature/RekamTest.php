@@ -3,11 +3,10 @@
 namespace Tests\Feature;
 
 use App\Isolasi\PenggunaAktif;
+use App\Layanan\LayananRekam;
 use App\Models\Kanal;
-use App\Models\StatistikKanalHarian;
 use App\Models\User;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Artisan;
@@ -126,14 +125,14 @@ class RekamTest extends TestCase
         $this->assertSame(['2026-12-28', '2026-12-28', '2026-12-28'], array_column($permintaan, 'endDate'));
         $this->assertSame(['-views', '200'], [$permintaan[0]['sort'], $permintaan[0]['maxResults']]);
 
-        $this->actingAs($a)->getJson("/api/kanal/{$kanal->id}/video?periode=7")
+        $this->actingAs($a)->getJson("/api/kanal/{$this->uuid('kanal', $kanal->id)}/video?periode=7")
             ->assertOk()
             ->assertJsonPath('data.items.0.judul', 'Video vid-1')
             ->assertJsonPath('data.items.0.views', 107)
             ->assertJsonPath('data.items.0.menit_ditonton', 40)
             ->assertJsonPath('data.items.0.sub_masuk', 0)
             ->assertJsonPath('data.items.1.views', null);
-        $this->getJson("/api/kanal/{$kanal->id}/ringkasan?periode=90")
+        $this->getJson("/api/kanal/{$this->uuid('kanal', $kanal->id)}/ringkasan?periode=90")
             ->assertOk()
             ->assertJsonPath('data.agregat', ['views' => 700, 'menit_ditonton' => 70, 'sub_masuk' => 7, 'sub_keluar' => 1])
             ->assertJsonPath('meta.data_sampai', '2026-12-28');
@@ -173,7 +172,7 @@ class RekamTest extends TestCase
         foreach (['ringkasan_periode', 'ringkasan_video'] as $tabel) {
             $this->assertSame(['2026-12-28'], DB::table($tabel)->distinct()->pluck('sampai_tanggal')->all(), $tabel);
         }
-        $this->actingAs($a)->getJson("/api/kanal/{$kanal->id}/video?periode=7")
+        $this->actingAs($a)->getJson("/api/kanal/{$this->uuid('kanal', $kanal->id)}/video?periode=7")
             ->assertJsonPath('meta.data_sampai', '2026-12-28')
             ->assertJsonPath('data.items.0.views', 107);
     }
@@ -460,17 +459,17 @@ class RekamTest extends TestCase
         $this->assertSame(0, DB::table('rekam_jalan')->count());
     }
 
-    public function test_simpan_massal_dengan_induk_milik_akun_lain_ditolak(): void
+    public function test_rekam_atas_kanal_akun_lain_tidak_menulis_apa_pun(): void
     {
         [$a, $b] = [User::factory()->create(), User::factory()->create()];
         $kanalB = $this->kanalMilik($b);
 
-        $this->expectException(QueryException::class);
-        app(PenggunaAktif::class)->sebagai($a->id, fn () => StatistikKanalHarian::upsert(
-            [['user_id' => $a->id, 'kanal_id' => $kanalB->id, 'tanggal' => '2026-12-27', 'views' => 1, 'diambil_pada' => now()]],
-            ['kanal_id', 'user_id', 'tanggal'],
-            ['views'],
-        ));
+        // Tidak ada foreign key: penjaganya pemeriksaan induk di kode, milik pengguna aktif saja.
+        $this->assertNull(app(PenggunaAktif::class)->sebagai($a->id, fn () => app(LayananRekam::class)->rekam($kanalB)));
+
+        foreach (array_diff(self::TABEL, ['kanal']) as $tabel) {
+            $this->assertSame(0, DB::table($tabel)->count(), $tabel);
+        }
     }
 
     public function test_putus_kanal_dan_hapus_akun_membersihkan_semua_tabel(): void
@@ -480,7 +479,7 @@ class RekamTest extends TestCase
         $this->kanalMilik($b);
         $this->rekam();
 
-        $this->actingAs($a)->deleteJson("/api/kanal/{$kanalA->id}")->assertOk();
+        $this->actingAs($a)->deleteJson("/api/kanal/{$this->uuid('kanal', $kanalA->id)}")->assertOk();
         foreach (self::TABEL as $tabel) {
             $this->assertSame(0, $this->jumlahMilik($tabel, $a), $tabel);
             $this->assertGreaterThan(0, $this->jumlahMilik($tabel, $b), $tabel);
