@@ -17,7 +17,7 @@ class UndanganController extends Controller
         $isian = $request->validate([
             'token' => ['required', 'string'],
             'nama' => ['required', 'string', 'max:100'],
-            'sandi' => ['required', 'string', 'min:10', 'max:72'],
+            'sandi' => User::aturanSandi(),
         ], [
             'token.*' => 'Tautan undangan tidak lengkap.',
             'nama.*' => 'Nama wajib diisi, paling banyak 100 karakter.',
