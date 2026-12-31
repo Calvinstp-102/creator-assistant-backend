@@ -6,7 +6,9 @@ use App\Ai\PenyediaAi;
 use App\Ai\PenyediaTiruan;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 abstract class TestCase extends BaseTestCase
@@ -38,6 +40,23 @@ abstract class TestCase extends BaseTestCase
         set_time_limit(0);
 
         parent::tearDown();
+    }
+
+    /** @var array<string, string> */
+    private array $uuid = [];
+
+    /**
+     * uuid satu baris, untuk menyusun URL dan isian. Diingat supaya tetap terbaca sesudah barisnya dihapus;
+     * nilai yang sudah uuid dikembalikan apa adanya.
+     */
+    protected function uuid(string $tabel, int|string $id): string
+    {
+        if (is_string($id) && Str::isUuid($id)) {
+            return $id;
+        }
+
+        return $this->uuid["{$tabel}:{$id}"] ??= (string) (DB::table($tabel)->where('id', $id)->value('uuid')
+            ?? throw new RuntimeException("Tidak ada baris {$tabel} {$id}."));
     }
 
     public function createApplication(): Application
