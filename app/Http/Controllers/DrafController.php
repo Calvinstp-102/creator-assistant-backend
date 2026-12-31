@@ -64,7 +64,7 @@ class DrafController extends Controller
 
     private function item(string $id, string $izin): KalenderItem
     {
-        $item = KalenderItem::findOrFail((int) $id);
+        $item = KalenderItem::where('uuid', $id)->firstOrFail();
         Gate::authorize($izin, $item);
 
         return $item;
