@@ -52,9 +52,9 @@ class RencanaTest extends TestCase
     }
 
     /** @return array<string, mixed> */
-    private function butir(string $tanggal, ?int $ideId = null, string $judul = 'Topik Baru', ?string $alasan = 'Melengkapi tema dapur.'): array
+    private function butir(string $tanggal, int|string|null $ideId = null, string $judul = 'Topik Baru', ?string $alasan = 'Melengkapi tema dapur.'): array
     {
-        return ['tanggal' => $tanggal, 'ide_id' => $ideId, 'judul' => $judul, 'alasan' => $alasan];
+        return ['tanggal' => $tanggal, 'ide_id' => $ideId === null ? null : $this->uuid('ide', $ideId), 'judul' => $judul, 'alasan' => $alasan];
     }
 
     /** @param  list<array<string, mixed>>  $butir */
@@ -72,7 +72,7 @@ class RencanaTest extends TestCase
     {
         $this->getJson('/api/rencana')->assertStatus(401);
         $this->postJson('/api/rencana')->assertStatus(401);
-        $this->postJson('/api/rencana/1/setujui')->assertStatus(401);
+        $this->postJson('/api/rencana/01a00000-0000-7000-8000-000000000000/setujui')->assertStatus(401);
     }
 
     public function test_keadaan_awal(): void
@@ -102,7 +102,7 @@ class RencanaTest extends TestCase
             ->assertJsonPath('data.sisa_buat', 2)
             ->assertJsonPath('data.rencana.status', 'usul')
             ->assertJsonPath('data.rencana.usulan', [
-                ['tanggal' => '2027-01-04', 'judul' => 'Sambal Matah', 'ide_id' => $id, 'asal' => 'ide', 'alasan' => 'Melengkapi tema dapur.'],
+                ['tanggal' => '2027-01-04', 'judul' => 'Sambal Matah', 'ide_id' => $this->uuid('ide', $id), 'asal' => 'ide', 'alasan' => 'Melengkapi tema dapur.'],
                 ['tanggal' => '2027-01-06', 'judul' => 'Topik Baru', 'ide_id' => null, 'asal' => 'baru', 'alasan' => 'Melengkapi tema dapur.'],
             ]);
 
@@ -219,7 +219,8 @@ class RencanaTest extends TestCase
             'bukan daftar' => ['{"usulan":{"a":1}}', 'end_turn'],
             'terpotong' => [$satu(['tanggal' => '2027-01-05']), 'max_tokens'],
             'tanggal luar minggu' => [$satu(['tanggal' => '2027-01-11']), 'end_turn'],
-            'ide tidak dikirim' => [$satu(['tanggal' => '2027-01-05', 'ide_id' => 999999]), 'end_turn'],
+            'ide tidak dikirim' => [$satu(['tanggal' => '2027-01-05', 'ide_id' => '01a00000-0000-7000-8000-000000000000']), 'end_turn'],
+            'ide berupa primary key' => [$satu(['tanggal' => '2027-01-05', 'ide_id' => 1]), 'end_turn'],
             'ide berupa teks' => [$satu(['tanggal' => '2027-01-05', 'ide_id' => '1']), 'end_turn'],
             'judul tautan' => [$satu(['tanggal' => '2027-01-05', 'judul' => 'Lihat jahat.example']), 'end_turn'],
             'judul pembalik arah' => [$satu(['tanggal' => '2027-01-05', 'judul' => "Topik \u{202E}balik"]), 'end_turn'],
@@ -261,7 +262,7 @@ class RencanaTest extends TestCase
         $this->actingAs($user)->postJson('/api/rencana')->assertStatus(201)
             ->assertJsonCount(2, 'data.rencana.usulan')
             ->assertJsonPath('data.rencana.usulan.0.judul', 'Baru Pertama')
-            ->assertJsonPath('data.rencana.usulan.1.ide_id', $id);
+            ->assertJsonPath('data.rencana.usulan.1.ide_id', $this->uuid('ide', $id));
     }
 
     /** @return array<string, array{string, bool}> */
@@ -336,18 +337,18 @@ class RencanaTest extends TestCase
         $this->actingAs($user);
         $rencana = $this->postJson('/api/rencana')->json('data.rencana.id');
         $kirim = ['usulan' => [
-            ['tanggal' => '2027-01-05', 'judul' => 'Sambal Diubah', 'ide_id' => $id],
+            ['tanggal' => '2027-01-05', 'judul' => 'Sambal Diubah', 'ide_id' => $this->uuid('ide', $id)],
             ['tanggal' => '2027-01-08', 'judul' => 'Tambahan Sendiri'],
         ]];
 
-        $this->postJson("/api/rencana/{$rencana}/setujui", $kirim)->assertOk()
+        $this->postJson("/api/rencana/{$this->uuid('rencana_mingguan', $rencana)}/setujui", $kirim)->assertOk()
             ->assertJsonCount(2, 'data.items')
             ->assertJsonPath('data.items.0.judul', 'Sambal Diubah')
             ->assertJsonPath('data.items.0.status', 'dijadwalkan')
             ->assertJsonPath('data.items.1.jadwal_pada', '2027-01-08');
 
         $this->assertDatabaseHas('ide', ['id' => $id, 'status' => 'dipakai']);
-        $this->postJson("/api/rencana/{$rencana}/setujui", $kirim)->assertStatus(422)->assertJsonPath('kode', 'sudah_disetujui');
+        $this->postJson("/api/rencana/{$this->uuid('rencana_mingguan', $rencana)}/setujui", $kirim)->assertStatus(422)->assertJsonPath('kode', 'sudah_disetujui');
         $this->postJson('/api/rencana')->assertStatus(422)->assertJsonPath('kode', 'sudah_disetujui');
         $this->assertDatabaseCount('kalender_item', 2);
         $this->assertCount(1, $this->ai()->panggilan);
@@ -390,23 +391,24 @@ class RencanaTest extends TestCase
             [$b(['tanggal' => '2027-01-03'])],
             [$b(['judul' => ''])],
             [$b(['judul' => str_repeat('a', 201)])],
-            [$b(['ide_id' => $idLain])],
-            [$b(['ide_id' => $arsip])],
-            [$b(['ide_id' => $id]), $b(['ide_id' => $id])],
-            [$b(), $b(['ide_id' => $idLain])],
+            [$b(['ide_id' => $this->uuid('ide', $idLain)])],
+            [$b(['ide_id' => $this->uuid('ide', $arsip)])],
+            [$b(['ide_id' => $this->uuid('ide', $id)]), $b(['ide_id' => $this->uuid('ide', $id)])],
+            [$b(), $b(['ide_id' => $this->uuid('ide', $idLain)])],
+            [$b(['ide_id' => $id])],
             array_fill(0, 8, $b()),
         ] as $usulan) {
-            $this->postJson("/api/rencana/{$rencana}/setujui", ['usulan' => $usulan])
+            $this->postJson("/api/rencana/{$this->uuid('rencana_mingguan', $rencana)}/setujui", ['usulan' => $usulan])
                 ->assertStatus(422)->assertJsonPath('kode', 'validasi_gagal');
         }
 
         // Tanggal yang sudah lewat, walau masih di dalam minggu rencana.
         $this->travelTo('2027-01-07 03:00:00');
-        $this->postJson("/api/rencana/{$rencana}/setujui", ['usulan' => [$b()]])->assertStatus(422);
+        $this->postJson("/api/rencana/{$this->uuid('rencana_mingguan', $rencana)}/setujui", ['usulan' => [$b()]])->assertStatus(422);
 
         $this->assertDatabaseCount('kalender_item', 0);
         $this->assertDatabaseHas('ide', ['id' => $idLain, 'status' => 'aktif']);
-        $this->assertDatabaseHas('rencana_mingguan', ['id' => $rencana, 'status' => 'usul']);
+        $this->assertDatabaseHas('rencana_mingguan', ['uuid' => $rencana, 'status' => 'usul']);
     }
 
     public function test_rencana_orang_lain_tidak_ditemukan(): void
@@ -415,7 +417,7 @@ class RencanaTest extends TestCase
         $rencana = $this->actingAs($this->user())->postJson('/api/rencana')->json('data.rencana.id');
 
         $this->actingAs($this->user())
-            ->postJson("/api/rencana/{$rencana}/setujui", ['usulan' => [['tanggal' => '2027-01-05', 'judul' => 'x']]])
+            ->postJson("/api/rencana/{$this->uuid('rencana_mingguan', $rencana)}/setujui", ['usulan' => [['tanggal' => '2027-01-05', 'judul' => 'x']]])
             ->assertStatus(404);
         $this->assertDatabaseCount('kalender_item', 0);
     }
@@ -440,12 +442,12 @@ class RencanaTest extends TestCase
         $this->jawab([$this->butir('2027-01-04', $id), $this->butir('2027-01-06')]);
         $this->actingAs($user)->postJson('/api/rencana')->assertStatus(201);
 
-        $this->deleteJson("/api/ide/{$idLain}")->assertStatus(404);
-        $this->deleteJson("/api/ide/{$id}")->assertStatus(204);
+        $this->deleteJson("/api/ide/{$this->uuid('ide', $idLain)}")->assertStatus(404);
+        $this->deleteJson("/api/ide/{$this->uuid('ide', $id)}")->assertStatus(204);
 
         $this->getJson('/api/rencana')->assertJsonCount(1, 'data.rencana.usulan')
             ->assertJsonPath('data.rencana.usulan.0.judul', 'Topik Baru');
-        $this->actingAs($lain)->getJson('/api/rencana')->assertJsonPath('data.rencana.usulan.0.ide_id', $idLain);
+        $this->actingAs($lain)->getJson('/api/rencana')->assertJsonPath('data.rencana.usulan.0.ide_id', $this->uuid('ide', $idLain));
     }
 
     public function test_hapus_ide_tidak_mengubah_rencana_yang_disetujui(): void
@@ -455,10 +457,10 @@ class RencanaTest extends TestCase
         $this->jawab([$this->butir('2027-01-04', $id)]);
         $this->actingAs($user);
         $rencana = $this->postJson('/api/rencana')->json('data.rencana.id');
-        $this->postJson("/api/rencana/{$rencana}/setujui", ['usulan' => [['tanggal' => '2027-01-05', 'judul' => 'Sambal Matah', 'ide_id' => $id]]])
+        $this->postJson("/api/rencana/{$this->uuid('rencana_mingguan', $rencana)}/setujui", ['usulan' => [['tanggal' => '2027-01-05', 'judul' => 'Sambal Matah', 'ide_id' => $this->uuid('ide', $id)]]])
             ->assertOk();
 
-        $this->deleteJson("/api/ide/{$id}")->assertStatus(204);
+        $this->deleteJson("/api/ide/{$this->uuid('ide', $id)}")->assertStatus(204);
 
         $this->getJson('/api/rencana')->assertJsonCount(1, 'data.rencana.usulan');
     }
@@ -467,6 +469,8 @@ class RencanaTest extends TestCase
     {
         $user = $this->user();
         $id = $this->ide($user, 'Sambal Matah');
+        // Dibaca sebelum barisnya hilang.
+        $this->uuid('ide', $id);
         $this->ai()->jawab = function () use ($id): JawabanAi {
             DB::table('ide')->where('id', $id)->delete();
 
@@ -551,11 +555,11 @@ class RencanaTest extends TestCase
         $this->assertIsString($buat->json('meta.data_sampai'));
         $id = $buat->json('data.rencana.id');
 
-        $this->postJson('/api/rencana/999999/setujui')->assertStatus(404)->assertJsonPath('kode', 'tidak_ditemukan');
-        $setuju = $this->postJson("/api/rencana/{$id}/setujui", ['usulan' => [['tanggal' => '2027-01-05', 'judul' => 'Judul']]])
+        $this->postJson('/api/rencana/01a00000-0000-7000-8000-000000000000/setujui')->assertStatus(404)->assertJsonPath('kode', 'tidak_ditemukan');
+        $setuju = $this->postJson("/api/rencana/{$this->uuid('rencana_mingguan', $id)}/setujui", ['usulan' => [['tanggal' => '2027-01-05', 'judul' => 'Judul']]])
             ->assertOk();
         $this->assertIsString($setuju->json('meta.data_sampai'));
-        $this->postJson("/api/rencana/{$id}/setujui")->assertStatus(422)->assertExactJson([
+        $this->postJson("/api/rencana/{$this->uuid('rencana_mingguan', $id)}/setujui")->assertStatus(422)->assertExactJson([
             'kode' => 'sudah_disetujui', 'pesan' => 'Rencana minggu itu sudah disetujui.',
         ]);
     }
