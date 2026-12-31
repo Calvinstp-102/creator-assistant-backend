@@ -49,7 +49,7 @@ class LaporanTest extends TestCase
         $this->assertCount($panggilan, Http::recorded());
         Mail::assertSentCount(1);
         Mail::assertSent(LaporanMingguanSurat::class, function (LaporanMingguanSurat $surat) use ($a): bool {
-            $isi = $surat->render();
+            $isi = view('surat.laporan-mingguan', $surat->buildViewData())->render();
 
             return $surat->hasTo($a->email)
                 && str_contains($isi, 'Penayangan: minggu ini 1.021, minggu lalu 1.014')
