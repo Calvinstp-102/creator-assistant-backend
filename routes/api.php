@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AkunController;
 use App\Http\Controllers\DataKanalController;
+use App\Http\Controllers\DrafController;
 use App\Http\Controllers\EpisodeController;
 use App\Http\Controllers\IdeController;
 use App\Http\Controllers\KalenderController;
@@ -54,6 +55,11 @@ Route::middleware('sesi')->group(function (): void {
         Route::patch('/kalender/{id}/tahap/{tahap}', [EpisodeController::class, 'ubahTahap'])
             ->where(['id' => '[0-9]{1,18}', 'tahap' => 'riset|rekam|edit|unggah|klip|bagikan']);
         Route::get('/kalender/{id}/angka', [EpisodeController::class, 'angka'])->where('id', '[0-9]{1,18}');
+        Route::get('/kalender/{id}/draf', [DrafController::class, 'tampil'])->where('id', '[0-9]{1,18}');
+        Route::post('/kalender/{id}/draf/{jenis}', [DrafController::class, 'buat'])
+            ->where(['id' => '[0-9]{1,18}', 'jenis' => 'kerangka|paket']);
+        Route::put('/kalender/{id}/draf/{jenis}', [DrafController::class, 'simpan'])
+            ->where(['id' => '[0-9]{1,18}', 'jenis' => 'kerangka|paket']);
         Route::get('/ide', [IdeController::class, 'daftar']);
         Route::post('/ide', [IdeController::class, 'buat']);
         Route::patch('/ide/{id}', [IdeController::class, 'ubah'])->where('id', '[0-9]{1,18}');
