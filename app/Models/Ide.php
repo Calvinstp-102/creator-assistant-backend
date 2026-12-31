@@ -16,7 +16,7 @@ use Illuminate\Support\Carbon;
  */
 class Ide extends Model
 {
-    use MilikPengguna;
+    use BerUuid, MilikPengguna;
 
     public const AKTIF = 'aktif';
 
@@ -40,12 +40,12 @@ class Ide extends Model
     }
 
     /**
-     * @return array{id: int, judul: string, catatan: string|null, status: string, disentuh_pada: string}
+     * @return array{id: string, judul: string, catatan: string|null, status: string, disentuh_pada: string}
      */
     public function ringkas(): array
     {
         return [
-            'id' => $this->id,
+            'id' => $this->uuid,
             'judul' => $this->judul,
             'catatan' => $this->catatan,
             'status' => $this->status,
