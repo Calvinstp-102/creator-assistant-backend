@@ -454,7 +454,8 @@ class DrafTest extends TestCase
         $user = $this->user();
         $id = $this->episode($user);
         $migrasi = require database_path('migrations/2026_12_31_000023_create_draf_episode_table.php');
-        $indeks = fn (): string => (string) DB::table('pg_indexes')->where('indexname', 'pemakaian_ai_kuota_index')->value('indexdef');
+        $indeks = fn (): string => (string) DB::table('pg_indexes')->whereRaw('schemaname = current_schema()')
+            ->where('indexname', 'pemakaian_ai_kuota_index')->value('indexdef');
         DB::table('draf_episode')->insert([
             'user_id' => $user->id, 'kalender_item_id' => $id, 'jenis' => 'paket', 'bahan' => '{}', 'isi' => '{}', 'dibuat_pada' => now(),
         ]);
