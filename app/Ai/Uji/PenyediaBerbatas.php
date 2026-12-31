@@ -41,12 +41,12 @@ class PenyediaBerbatas implements PenyediaAi
         return $this->asli->siap();
     }
 
-    public function hasilkan(string $sistem, string $isi, ?int $maksToken = null): JawabanAi
+    public function hasilkan(string $sistem, string $isi, ?int $maksToken = null, ?int $batasWaktu = null): JawabanAi
     {
-        return $this->putaran($sistem, [['role' => 'user', 'content' => $isi]], [], $maksToken)->jawaban;
+        return $this->putaran($sistem, [['role' => 'user', 'content' => $isi]], [], $maksToken, $batasWaktu)->jawaban;
     }
 
-    public function putaran(string $sistem, array $pesan, array $alat, ?int $maksToken = null): PutaranAi
+    public function putaran(string $sistem, array $pesan, array $alat, ?int $maksToken = null, ?int $batasWaktu = null): PutaranAi
     {
         $maksimum = $this->buku->biayaMaksimum($sistem, json_encode([$pesan, $alat], JSON_THROW_ON_ERROR), $maksToken);
 
@@ -57,7 +57,7 @@ class PenyediaBerbatas implements PenyediaAi
         }
 
         try {
-            $hasil = $this->asli->putaran($sistem, $pesan, $alat, $maksToken);
+            $hasil = $this->asli->putaran($sistem, $pesan, $alat, $maksToken, $batasWaktu);
         } catch (GalatAi $e) {
             $this->biaya += $e->mungkinTertagih ? $maksimum : 0;
 
