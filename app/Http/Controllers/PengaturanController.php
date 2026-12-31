@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Isolasi\PenggunaAktif;
+use App\Layanan\KunciInduk;
 use App\Models\Pengaturan;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class PengaturanController extends Controller
 {
@@ -36,20 +38,23 @@ class PengaturanController extends Controller
         ]);
 
         // upsert: dua simpan bersamaan tidak bertabrakan di kunci unik.
-        Pengaturan::upsert(
-            [[
-                'user_id' => $pengguna->id(),
-                'hari_tanpa_upload' => (int) $isian['hari_tanpa_upload'],
-                'email_laporan' => (bool) $isian['email_laporan'],
-                'email_pengingat' => (bool) $isian['email_pengingat'],
-                'email_kanal_terputus' => (bool) $isian['email_kanal_terputus'],
-                'target_jumlah' => $isian['target_jumlah'] === null ? null : (int) $isian['target_jumlah'],
-                'target_periode' => $isian['target_periode'],
-                'ingatkan_momen' => (bool) $isian['ingatkan_momen'],
-            ]],
-            ['user_id'],
-            array_keys(Pengaturan::BAWAAN),
-        );
+        DB::transaction(function () use ($isian, $pengguna): void {
+            KunciInduk::wajibAkun($pengguna->id());
+            Pengaturan::upsert(
+                [[
+                    'user_id' => $pengguna->id(),
+                    'hari_tanpa_upload' => (int) $isian['hari_tanpa_upload'],
+                    'email_laporan' => (bool) $isian['email_laporan'],
+                    'email_pengingat' => (bool) $isian['email_pengingat'],
+                    'email_kanal_terputus' => (bool) $isian['email_kanal_terputus'],
+                    'target_jumlah' => $isian['target_jumlah'] === null ? null : (int) $isian['target_jumlah'],
+                    'target_periode' => $isian['target_periode'],
+                    'ingatkan_momen' => (bool) $isian['ingatkan_momen'],
+                ]],
+                ['user_id'],
+                array_keys(Pengaturan::BAWAAN),
+            );
+        });
 
         return $this->sukses($this->isi(Pengaturan::aktif()));
     }
