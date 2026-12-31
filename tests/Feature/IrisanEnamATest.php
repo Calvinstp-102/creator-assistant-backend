@@ -24,7 +24,8 @@ class IrisanEnamATest extends TestCase
 
         // 31 Desember 03.00 di Jakarta.
         $this->travelTo(CarbonImmutable::parse('2026-12-30 20:00:00', 'UTC'));
-        config(['laporan.pengiriman_aktif' => true]);
+        // Momen diuji di IrisanEnamBTest; tanggal tiruan di sini sehari sebelum Tahun Baru.
+        config(['laporan.pengiriman_aktif' => true, 'momen.daftar' => []]);
         Mail::fake();
     }
 
