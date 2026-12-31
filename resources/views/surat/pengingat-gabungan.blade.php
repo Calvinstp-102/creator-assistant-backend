@@ -4,6 +4,10 @@
 Selamat, kanal Anda mencapai {{ number_format($n, 0, ',', '.') }} subscriber.
 
 @endforeach
+@if ($tonggak !== [])
+Sumber data: YouTube
+
+@endif
 @if ($target !== null)
 Target {{ $target['periode'] }} ini: {{ $target['terbit'] }} dari {{ $target['jumlah'] }} episode terbit. Masih ada waktu sampai {{ $tgl($target['sampai']) }}.
 
