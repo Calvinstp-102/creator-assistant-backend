@@ -274,7 +274,7 @@ class IrisanEnamBTest extends TestCase
             $this->ingatkan();
             $this->assertCount(1, $this->data($a, 'tonggak_subscriber'));
 
-            $this->actingAs($a)->deleteJson("/api/kanal/{$lama}")->assertSuccessful();
+            $this->actingAs($a)->deleteJson("/api/kanal/{$this->uuid('kanal', $lama)}")->assertSuccessful();
             $this->assertSame([], $this->data($a, 'tonggak_subscriber'));
 
             $baru = $this->kanal($a, 'baru');
