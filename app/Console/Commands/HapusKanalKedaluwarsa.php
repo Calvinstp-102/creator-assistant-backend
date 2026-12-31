@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Isolasi\PenggunaAktif;
+use App\Layanan\LayananHapus;
 use App\Models\Kanal;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
@@ -13,7 +14,7 @@ class HapusKanalKedaluwarsa extends Command
 
     protected $description = 'Menghapus data kanal yang terputus lebih lama dari masa simpan';
 
-    public function handle(PenggunaAktif $pengguna): int
+    public function handle(PenggunaAktif $pengguna, LayananHapus $hapus): int
     {
         $batas = now()->subDays(Kanal::HARI_SIMPAN);
         $kedaluwarsa = fn (Builder $kueri) => $kueri
@@ -26,7 +27,8 @@ class HapusKanalKedaluwarsa extends Command
         $jumlah = 0;
         foreach ($pemilik as $userId) {
             // Syarat diulang saat menghapus: kanal yang baru disambung ulang selamat.
-            $jumlah += $pengguna->sebagai((int) $userId, fn () => Kanal::where($kedaluwarsa)->delete());
+            $jumlah += $pengguna->sebagai((int) $userId, fn () => Kanal::where($kedaluwarsa)->get()
+                ->filter(fn (Kanal $kanal) => $hapus->kanal($kanal, $kedaluwarsa))->count());
         }
 
         $this->info("Kanal dihapus: {$jumlah}");
