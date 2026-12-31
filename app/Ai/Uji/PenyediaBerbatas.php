@@ -19,6 +19,17 @@ class PenyediaBerbatas implements PenyediaAi
 
     public bool $habis = false;
 
+    /** Jawaban mentah terakhir, untuk mendiagnosis yang ditolak pemeriksa. */
+    private ?string $teksTerakhir = null;
+
+    /** Jawaban mentah sejak pengambilan sebelumnya; null bila model tidak menjawab. */
+    public function ambilTeks(): ?string
+    {
+        [$teks, $this->teksTerakhir] = [$this->teksTerakhir, null];
+
+        return $teks;
+    }
+
     public function __construct(
         private readonly PenyediaAi $asli,
         private readonly BukuBiaya $buku,
@@ -30,14 +41,14 @@ class PenyediaBerbatas implements PenyediaAi
         return $this->asli->siap();
     }
 
-    public function hasilkan(string $sistem, string $isi): JawabanAi
+    public function hasilkan(string $sistem, string $isi, ?int $maksToken = null): JawabanAi
     {
-        return $this->putaran($sistem, [['role' => 'user', 'content' => $isi]], [])->jawaban;
+        return $this->putaran($sistem, [['role' => 'user', 'content' => $isi]], [], $maksToken)->jawaban;
     }
 
-    public function putaran(string $sistem, array $pesan, array $alat): PutaranAi
+    public function putaran(string $sistem, array $pesan, array $alat, ?int $maksToken = null): PutaranAi
     {
-        $maksimum = $this->buku->biayaMaksimum($sistem, json_encode([$pesan, $alat], JSON_THROW_ON_ERROR));
+        $maksimum = $this->buku->biayaMaksimum($sistem, json_encode([$pesan, $alat], JSON_THROW_ON_ERROR), $maksToken);
 
         if ($this->biaya + $maksimum > $this->batas) {
             $this->habis = true;
@@ -46,13 +57,14 @@ class PenyediaBerbatas implements PenyediaAi
         }
 
         try {
-            $hasil = $this->asli->putaran($sistem, $pesan, $alat);
+            $hasil = $this->asli->putaran($sistem, $pesan, $alat, $maksToken);
         } catch (GalatAi $e) {
             $this->biaya += $e->mungkinTertagih ? $maksimum : 0;
 
             throw $e;
         }
 
+        $this->teksTerakhir = $hasil->jawaban->teks;
         $this->biaya += $this->buku->biayaNyata($hasil->jawaban);
         $this->tokenMasuk += $hasil->jawaban->tokenMasuk + $hasil->jawaban->tokenCacheTulis + $hasil->jawaban->tokenCacheBaca;
         $this->tokenKeluar += $hasil->jawaban->tokenKeluar;
