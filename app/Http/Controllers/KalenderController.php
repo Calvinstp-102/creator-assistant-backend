@@ -19,12 +19,15 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class KalenderController extends Controller
 {
     private const PER_HALAMAN = 25;
 
     private const MAKS_BULAN = 200;
+
+    private const MAKS_TERTUNGGAK = 50;
 
     public function __construct(
         private readonly LayananPersiapan $persiapan,
@@ -67,15 +70,25 @@ class KalenderController extends Controller
         )->orderByRaw('coalesce(terbit_pada, jadwal_pada)')->orderBy('id')->limit(self::MAKS_BULAN + 1)->get();
 
         return $this->sukses([
-            'items' => $items->take(self::MAKS_BULAN)->map(fn (KalenderItem $k) => $k->ringkas() + [
-                'tahap' => $k->tahap
-                    ->sortBy(fn (TahapPersiapan $t) => array_search($t->tahap, TahapPersiapan::URUTAN, true))
-                    ->map(fn (TahapPersiapan $t) => $t->ringkasJadwal())
-                    ->values(),
-            ]),
+            'items' => $items->take(self::MAKS_BULAN)->map($this->denganTahap(...)),
             'terpotong' => $items->count() > self::MAKS_BULAN,
             'momen' => Pengaturan::aktif()->ingatkan_momen ? LayananMomen::bulan($isian['bulan']) : [],
             'target' => $this->target->berjalan(CarbonImmutable::parse($this->hariIni($request))),
+        ], kecukupan: $items->isEmpty() ? 'kosong' : 'cukup');
+    }
+
+    /** Episode dijadwalkan yang jadwal atau tenggat tahap belum selesainya sudah lewat, bulan mana pun. */
+    public function tertunggak(Request $request): JsonResponse
+    {
+        $hariIni = $this->hariIni($request);
+        $items = KalenderItem::with('tahap')->where('status', KalenderItem::DIJADWALKAN)
+            ->where(fn ($k) => $k->where('jadwal_pada', '<', $hariIni)
+                ->orWhereHas('tahap', fn ($t) => $t->whereNull('selesai_pada')->where('tenggat', '<', $hariIni)))
+            ->orderBy('jadwal_pada')->orderBy('id')->limit(self::MAKS_TERTUNGGAK + 1)->get();
+
+        return $this->sukses([
+            'items' => $items->take(self::MAKS_TERTUNGGAK)->map($this->denganTahap(...)),
+            'terpotong' => $items->count() > self::MAKS_TERTUNGGAK,
         ], kecukupan: $items->isEmpty() ? 'kosong' : 'cukup');
     }
 
@@ -84,6 +97,7 @@ class KalenderController extends Controller
         $hariIni = $this->hariIni($request);
         $isian = $this->isian($request, $hariIni, ['required']);
         $status = $isian['status'] ?? 'ide';
+        $this->wajibJadwal($status, $isian['jadwal_pada'] ?? null);
 
         $item = DB::transaction(function () use ($isian, $status, $hariIni): KalenderItem {
             $item = KalenderItem::create([
@@ -112,6 +126,12 @@ class KalenderController extends Controller
             $isian = $this->isian($request, $hariIni, ['sometimes', 'required']) + $this->isianVideo($request);
             [$statusLama, $jadwalLama, $terbitLama] = [$item->status, $item->jadwal_pada, $item->terbit_pada];
             $item->fill($isian);
+
+            // Hanya bila keduanya diubah: item lama tanpa jadwal tetap bisa diganti judulnya.
+            if ($item->isDirty(['status', 'jadwal_pada'])) {
+                $this->wajibJadwal($item->status, $item->jadwal_pada);
+            }
+
             $item->terbit_pada = $item->status === KalenderItem::TERBIT ? ($item->terbit_pada ?? $hariIni) : null;
             $item->video_id = $item->status === KalenderItem::TERBIT ? $item->video_id : null;
             $item->save();
@@ -159,6 +179,24 @@ class KalenderController extends Controller
         }
 
         return ['video_id' => $isian['video_id'] === null ? null : (int) $isian['video_id']];
+    }
+
+    private function wajibJadwal(string $status, ?string $jadwal): void
+    {
+        if ($status === KalenderItem::DIJADWALKAN && $jadwal === null) {
+            throw ValidationException::withMessages(['jadwal_pada' => 'Isi tanggal jadwal untuk episode yang dijadwalkan.']);
+        }
+    }
+
+    /** @return array<string, mixed> */
+    private function denganTahap(KalenderItem $item): array
+    {
+        return $item->ringkas() + [
+            'tahap' => $item->tahap
+                ->sortBy(fn (TahapPersiapan $t) => array_search($t->tahap, TahapPersiapan::URUTAN, true))
+                ->map(fn (TahapPersiapan $t) => $t->ringkasJadwal())
+                ->values(),
+        ];
     }
 
     private function hariIni(Request $request): string
