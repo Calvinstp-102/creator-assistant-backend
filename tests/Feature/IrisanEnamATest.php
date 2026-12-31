@@ -2,9 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Isolasi\PenggunaAktif;
+use App\Layanan\LayananHapus;
 use App\Layanan\LayananPersiapan;
 use App\Mail\PengingatGabungan;
 use App\Models\KalenderItem;
+use App\Models\Kanal;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -33,8 +36,8 @@ class IrisanEnamATest extends TestCase
     {
         $this->getJson('/api/ide')->assertUnauthorized();
         $this->postJson('/api/ide', ['judul' => 'x'])->assertUnauthorized();
-        $this->getJson('/api/kalender/1/tahap')->assertUnauthorized();
-        $this->getJson('/api/kalender/1/angka')->assertUnauthorized();
+        $this->getJson('/api/kalender/01a00000-0000-7000-8000-000000000000/tahap')->assertUnauthorized();
+        $this->getJson('/api/kalender/01a00000-0000-7000-8000-000000000000/angka')->assertUnauthorized();
     }
 
     public function test_bank_ide_dan_jadikan_episode(): void
@@ -47,23 +50,23 @@ class IrisanEnamATest extends TestCase
             ->assertCreated()->assertJsonPath('data.status', 'aktif')->json('data.id');
         $this->travel(1)->hours();
         $dua = $this->postJson('/api/ide', ['judul' => 'Dua'])->assertCreated()->assertJsonPath('data.catatan', null)->json('data.id');
-        $this->patchJson("/api/ide/{$dua}", ['status' => 'arsip'])->assertOk()->assertJsonPath('data.judul', 'Dua');
+        $this->patchJson("/api/ide/{$this->uuid('ide', $dua)}", ['status' => 'arsip'])->assertOk()->assertJsonPath('data.judul', 'Dua');
         $this->getJson('/api/ide')->assertJsonPath('data.items.*.id', [$satu, $dua]);
 
         foreach ([['judul' => ''], ['judul' => str_repeat('a', 201)], ['judul' => 'x', 'catatan' => str_repeat('a', 2001)]] as $salah) {
             $this->postJson('/api/ide', $salah)->assertUnprocessable()->assertJsonPath('kode', 'validasi_gagal');
         }
-        $this->patchJson("/api/ide/{$satu}", ['status' => 'dipakai'])->assertUnprocessable();
+        $this->patchJson("/api/ide/{$this->uuid('ide', $satu)}", ['status' => 'dipakai'])->assertUnprocessable();
 
-        $this->postJson("/api/ide/{$satu}/jadikan-episode", ['jadwal_pada' => '2027-01-10'])
+        $this->postJson("/api/ide/{$this->uuid('ide', $satu)}/jadikan-episode", ['jadwal_pada' => '2027-01-10'])
             ->assertCreated()->assertJsonPath('data.status', 'dijadwalkan')->assertJsonPath('data.judul', 'Satu')
             ->assertJsonPath('data.video_id', null);
-        $this->postJson("/api/ide/{$satu}/jadikan-episode")->assertUnprocessable();
-        $this->postJson("/api/ide/{$dua}/jadikan-episode")->assertCreated()->assertJsonPath('data.status', 'ide');
+        $this->postJson("/api/ide/{$this->uuid('ide', $satu)}/jadikan-episode")->assertUnprocessable();
+        $this->postJson("/api/ide/{$this->uuid('ide', $dua)}/jadikan-episode")->assertCreated()->assertJsonPath('data.status', 'ide');
         $this->assertSame(2, DB::table('kalender_item')->count());
 
-        $this->deleteJson("/api/ide/{$satu}")->assertNoContent();
-        $this->deleteJson("/api/ide/{$satu}")->assertNotFound();
+        $this->deleteJson("/api/ide/{$this->uuid('ide', $satu)}")->assertNoContent();
+        $this->deleteJson("/api/ide/{$this->uuid('ide', $satu)}")->assertNotFound();
     }
 
     public function test_milik_akun_lain_404_dan_tidak_berubah(): void
@@ -71,17 +74,17 @@ class IrisanEnamATest extends TestCase
         [$a, $b] = [$this->pengguna(), $this->pengguna()];
         $ide = $this->actingAs($a)->postJson('/api/ide', ['judul' => 'Punya A'])->json('data.id');
         $item = $this->item($a, '2027-01-10');
-        $this->postJson("/api/kalender/{$item}/tahap")->assertOk();
+        $this->postJson("/api/kalender/{$this->uuid('kalender_item', $item)}/tahap")->assertOk();
 
         $this->actingAs($b);
         $this->getJson('/api/ide')->assertJsonPath('data.total', 0);
-        $this->patchJson("/api/ide/{$ide}", ['judul' => 'Dibajak'])->assertNotFound();
-        $this->postJson("/api/ide/{$ide}/jadikan-episode")->assertNotFound();
-        $this->deleteJson("/api/ide/{$ide}")->assertNotFound();
-        $this->getJson("/api/kalender/{$item}/tahap")->assertNotFound();
-        $this->postJson("/api/kalender/{$item}/tahap")->assertNotFound();
-        $this->patchJson("/api/kalender/{$item}/tahap/riset", ['selesai' => true])->assertNotFound();
-        $this->getJson("/api/kalender/{$item}/angka")->assertNotFound();
+        $this->patchJson("/api/ide/{$this->uuid('ide', $ide)}", ['judul' => 'Dibajak'])->assertNotFound();
+        $this->postJson("/api/ide/{$this->uuid('ide', $ide)}/jadikan-episode")->assertNotFound();
+        $this->deleteJson("/api/ide/{$this->uuid('ide', $ide)}")->assertNotFound();
+        $this->getJson("/api/kalender/{$this->uuid('kalender_item', $item)}/tahap")->assertNotFound();
+        $this->postJson("/api/kalender/{$this->uuid('kalender_item', $item)}/tahap")->assertNotFound();
+        $this->patchJson("/api/kalender/{$this->uuid('kalender_item', $item)}/tahap/riset", ['selesai' => true])->assertNotFound();
+        $this->getJson("/api/kalender/{$this->uuid('kalender_item', $item)}/angka")->assertNotFound();
 
         $this->assertDatabaseHas('ide', ['judul' => 'Punya A', 'status' => 'aktif']);
         $this->assertSame(4, DB::table('tahap_persiapan')->whereNull('selesai_pada')->count());
@@ -92,24 +95,24 @@ class IrisanEnamATest extends TestCase
         $a = $this->pengguna();
         $this->actingAs($a);
         $item = $this->item($a, '2027-01-10');
-        $this->getJson("/api/kalender/{$item}/tahap")->assertJsonPath('data.items', []);
-        $this->patchJson("/api/kalender/{$item}/tahap/riset", ['selesai' => true])->assertNotFound();
+        $this->getJson("/api/kalender/{$this->uuid('kalender_item', $item)}/tahap")->assertJsonPath('data.items', []);
+        $this->patchJson("/api/kalender/{$this->uuid('kalender_item', $item)}/tahap/riset", ['selesai' => true])->assertNotFound();
 
-        $this->postJson("/api/kalender/{$item}/tahap")->assertOk()
+        $this->postJson("/api/kalender/{$this->uuid('kalender_item', $item)}/tahap")->assertOk()
             ->assertJsonPath('data.items.*.tahap', ['riset', 'rekam', 'edit', 'unggah'])
             ->assertJsonPath('data.items.*.tenggat', ['2027-01-03', '2027-01-05', '2027-01-07', '2027-01-09'])
             ->assertJsonPath('data.items.0.daftar_periksa.0.selesai', false);
 
-        $this->patchJson("/api/kalender/{$item}/tahap/riset", ['selesai' => true])
+        $this->patchJson("/api/kalender/{$this->uuid('kalender_item', $item)}/tahap/riset", ['selesai' => true])
             ->assertOk()->assertJsonPath('data.selesai_pada', '2026-12-30T20:00:00+00:00');
-        $this->patchJson("/api/kalender/{$item}/tahap/rekam", ['tenggat' => '2027-01-04', 'daftar_periksa' => [['teks' => 'Mik', 'selesai' => true]]])
+        $this->patchJson("/api/kalender/{$this->uuid('kalender_item', $item)}/tahap/rekam", ['tenggat' => '2027-01-04', 'daftar_periksa' => [['teks' => 'Mik', 'selesai' => true]]])
             ->assertOk()->assertJsonPath('data.daftar_periksa', [['teks' => 'Mik', 'selesai' => true]]);
-        $this->patchJson("/api/kalender/{$item}/tahap/edit", ['daftar_periksa' => []])->assertOk()->assertJsonPath('data.daftar_periksa', []);
+        $this->patchJson("/api/kalender/{$this->uuid('kalender_item', $item)}/tahap/edit", ['daftar_periksa' => []])->assertOk()->assertJsonPath('data.daftar_periksa', []);
 
         // Siapkan lagi tidak menimpa; jadwal digeser dua hari.
-        $this->postJson("/api/kalender/{$item}/tahap")->assertOk();
-        $this->patchJson("/api/kalender/{$item}", ['jadwal_pada' => '2027-01-12'])->assertOk();
-        $this->getJson("/api/kalender/{$item}/tahap")
+        $this->postJson("/api/kalender/{$this->uuid('kalender_item', $item)}/tahap")->assertOk();
+        $this->patchJson("/api/kalender/{$this->uuid('kalender_item', $item)}", ['jadwal_pada' => '2027-01-12'])->assertOk();
+        $this->getJson("/api/kalender/{$this->uuid('kalender_item', $item)}/tahap")
             ->assertJsonPath('data.items.*.tenggat', ['2027-01-03', '2027-01-06', '2027-01-09', '2027-01-11'])
             ->assertJsonPath('data.items.1.daftar_periksa.0.teks', 'Mik');
 
@@ -123,11 +126,11 @@ class IrisanEnamATest extends TestCase
             ['daftar_periksa' => [['teks' => 'x']]],
             ['daftar_periksa' => array_fill(0, 31, ['teks' => 'x', 'selesai' => false])],
         ] as $salah) {
-            $this->patchJson("/api/kalender/{$item}/tahap/edit", $salah)->assertUnprocessable();
+            $this->patchJson("/api/kalender/{$this->uuid('kalender_item', $item)}/tahap/edit", $salah)->assertUnprocessable();
         }
 
         foreach ([$this->item($a, null), $this->item($a, '2027-01-10', 'ide')] as $lain) {
-            $this->postJson("/api/kalender/{$lain}/tahap")->assertUnprocessable();
+            $this->postJson("/api/kalender/{$this->uuid('kalender_item', $lain)}/tahap")->assertUnprocessable();
         }
     }
 
@@ -136,17 +139,17 @@ class IrisanEnamATest extends TestCase
         $a = $this->pengguna();
         $this->actingAs($a);
         $item = $this->item($a, '2027-01-10');
-        $this->postJson("/api/kalender/{$item}/tahap")->assertOk();
-        $this->patchJson("/api/kalender/{$item}/tahap/riset", ['selesai' => true])->assertOk();
-        $this->patchJson("/api/kalender/{$item}/tahap/rekam", ['daftar_periksa' => [['teks' => 'Mik', 'selesai' => true]]])->assertOk();
+        $this->postJson("/api/kalender/{$this->uuid('kalender_item', $item)}/tahap")->assertOk();
+        $this->patchJson("/api/kalender/{$this->uuid('kalender_item', $item)}/tahap/riset", ['selesai' => true])->assertOk();
+        $this->patchJson("/api/kalender/{$this->uuid('kalender_item', $item)}/tahap/rekam", ['daftar_periksa' => [['teks' => 'Mik', 'selesai' => true]]])->assertOk();
 
-        $this->patchJson("/api/kalender/{$item}", ['jadwal_pada' => null, 'status' => 'ide'])->assertOk();
-        $this->getJson("/api/kalender/{$item}/tahap")
+        $this->patchJson("/api/kalender/{$this->uuid('kalender_item', $item)}", ['jadwal_pada' => null, 'status' => 'ide'])->assertOk();
+        $this->getJson("/api/kalender/{$this->uuid('kalender_item', $item)}/tahap")
             ->assertJsonPath('data.items.*.tenggat', ['2027-01-03', '2027-01-05', '2027-01-07', '2027-01-09']);
 
         // Yang sudah selesai tetap.
-        $this->patchJson("/api/kalender/{$item}", ['jadwal_pada' => '2027-02-20', 'status' => 'dijadwalkan'])->assertOk();
-        $this->getJson("/api/kalender/{$item}/tahap")
+        $this->patchJson("/api/kalender/{$this->uuid('kalender_item', $item)}", ['jadwal_pada' => '2027-02-20', 'status' => 'dijadwalkan'])->assertOk();
+        $this->getJson("/api/kalender/{$this->uuid('kalender_item', $item)}/tahap")
             ->assertJsonPath('data.items.*.tenggat', ['2027-01-03', '2027-02-15', '2027-02-17', '2027-02-19'])
             ->assertJsonPath('data.items.1.daftar_periksa.0.teks', 'Mik');
 
@@ -159,13 +162,13 @@ class IrisanEnamATest extends TestCase
         $a = $this->pengguna();
         $this->actingAs($a);
         $id = $this->item($a, '2027-01-10');
-        $this->postJson("/api/kalender/{$id}/tahap")->assertOk();
+        $this->postJson("/api/kalender/{$this->uuid('kalender_item', $id)}/tahap")->assertOk();
 
         $item = KalenderItem::findOrFail($id);
         $item->jadwal_pada = '2027-02-20';
         app(LayananPersiapan::class)->sesuaikan($item, $item->status, null, null, '2026-12-31');
 
-        $this->getJson("/api/kalender/{$id}/tahap")
+        $this->getJson("/api/kalender/{$this->uuid('kalender_item', $id)}/tahap")
             ->assertJsonPath('data.items.*.tenggat', ['2027-02-13', '2027-02-15', '2027-02-17', '2027-02-19']);
     }
 
@@ -175,20 +178,20 @@ class IrisanEnamATest extends TestCase
         $this->actingAs($a);
         $item = $this->item($a, '2027-01-10');
 
-        $this->patchJson("/api/kalender/{$item}", ['status' => 'terbit'])->assertOk();
-        $this->getJson("/api/kalender/{$item}/tahap")
+        $this->patchJson("/api/kalender/{$this->uuid('kalender_item', $item)}", ['status' => 'terbit'])->assertOk();
+        $this->getJson("/api/kalender/{$this->uuid('kalender_item', $item)}/tahap")
             ->assertJsonPath('data.items.*.tahap', ['klip', 'bagikan'])
             ->assertJsonPath('data.items.*.tenggat', ['2027-01-01', '2027-01-02']);
 
-        $this->patchJson("/api/kalender/{$item}/tahap/klip", ['selesai' => true])->assertOk();
-        $this->patchJson("/api/kalender/{$item}", ['status' => 'dijadwalkan'])->assertOk();
-        $this->getJson("/api/kalender/{$item}/tahap")->assertJsonPath('data.items.*.tahap', ['klip']);
+        $this->patchJson("/api/kalender/{$this->uuid('kalender_item', $item)}/tahap/klip", ['selesai' => true])->assertOk();
+        $this->patchJson("/api/kalender/{$this->uuid('kalender_item', $item)}", ['status' => 'dijadwalkan'])->assertOk();
+        $this->getJson("/api/kalender/{$this->uuid('kalender_item', $item)}/tahap")->assertJsonPath('data.items.*.tahap', ['klip']);
 
         // Lebih dari 7 hari lalu tidak memicu; tepat 7 hari masih.
         $lama = $this->postJson('/api/kalender', ['judul' => 'Lama', 'status' => 'terbit', 'terbit_pada' => '2026-12-23'])->json('data.id');
-        $this->getJson("/api/kalender/{$lama}/tahap")->assertJsonPath('data.items', []);
+        $this->getJson("/api/kalender/{$this->uuid('kalender_item', $lama)}/tahap")->assertJsonPath('data.items', []);
         $baru = $this->postJson('/api/kalender', ['judul' => 'Baru', 'status' => 'terbit', 'terbit_pada' => '2026-12-24'])->json('data.id');
-        $this->getJson("/api/kalender/{$baru}/tahap")->assertJsonPath('data.items.*.tenggat', ['2026-12-25', '2026-12-26']);
+        $this->getJson("/api/kalender/{$this->uuid('kalender_item', $baru)}/tahap")->assertJsonPath('data.items.*.tenggat', ['2026-12-25', '2026-12-26']);
     }
 
     public function test_video_hanya_milik_sendiri_dan_angka_hari_ke_1_dan_7(): void
@@ -198,21 +201,23 @@ class IrisanEnamATest extends TestCase
         $this->actingAs($a);
         $item = $this->item($a, '2026-12-01');
 
-        $this->getJson("/api/kalender/{$item}/angka")->assertOk()
+        $this->getJson("/api/kalender/{$this->uuid('kalender_item', $item)}/angka")->assertOk()
             ->assertJsonPath('data.video', null)->assertJsonPath('meta.data_sampai', null)->assertJsonPath('meta.kecukupan', 'kosong');
 
         // Status lain mengosongkan video.
-        $this->patchJson("/api/kalender/{$item}", ['video_id' => $videoA])->assertOk()->assertJsonPath('data.video_id', null);
-        $this->patchJson("/api/kalender/{$item}", ['status' => 'terbit', 'terbit_pada' => '2026-12-01'])->assertOk();
+        $this->patchJson("/api/kalender/{$this->uuid('kalender_item', $item)}", ['video_id' => $this->uuid('video', $videoA)])->assertOk()->assertJsonPath('data.video_id', null);
+        $this->patchJson("/api/kalender/{$this->uuid('kalender_item', $item)}", ['status' => 'terbit', 'terbit_pada' => '2026-12-01'])->assertOk();
 
-        $asing = $this->patchJson("/api/kalender/{$item}", ['video_id' => $videoB])->assertUnprocessable()->json();
-        $tiada = $this->patchJson("/api/kalender/{$item}", ['video_id' => 999999])->assertUnprocessable()->json();
+        $asing = $this->patchJson("/api/kalender/{$this->uuid('kalender_item', $item)}", ['video_id' => $this->uuid('video', $videoB)])->assertUnprocessable()->json();
+        $tiada = $this->patchJson("/api/kalender/{$this->uuid('kalender_item', $item)}", ['video_id' => '01a00000-0000-7000-8000-000000000000'])->assertUnprocessable()->json();
         $this->assertSame($asing, $tiada);
-        $this->patchJson("/api/kalender/{$item}", ['video_id' => 'x'])->assertUnprocessable();
+        $this->patchJson("/api/kalender/{$this->uuid('kalender_item', $item)}", ['video_id' => 'x'])->assertUnprocessable();
+        // Primary key tidak diterima, walau videonya milik sendiri.
+        $this->patchJson("/api/kalender/{$this->uuid('kalender_item', $item)}", ['video_id' => $videoA])->assertUnprocessable();
 
-        $this->patchJson("/api/kalender/{$item}", ['video_id' => $videoA])->assertOk()->assertJsonPath('data.video_id', $videoA);
-        $this->getJson("/api/kalender/{$item}/angka")
-            ->assertJsonPath('data.video.id', $videoA)->assertJsonPath('data.hari1', null)->assertJsonPath('meta.kecukupan', 'kosong');
+        $this->patchJson("/api/kalender/{$this->uuid('kalender_item', $item)}", ['video_id' => $this->uuid('video', $videoA)])->assertOk()->assertJsonPath('data.video_id', $this->uuid('video', $videoA));
+        $this->getJson("/api/kalender/{$this->uuid('kalender_item', $item)}/angka")
+            ->assertJsonPath('data.video.id', $this->uuid('video', $videoA))->assertJsonPath('data.hari1', null)->assertJsonPath('meta.kecukupan', 'kosong');
 
         // Terbit 2 Desember 03.00 UTC = 1 Desember di Pasifik.
         foreach (['2026-12-01' => 10, '2026-12-07' => 0] as $tanggal => $views) {
@@ -220,13 +225,13 @@ class IrisanEnamATest extends TestCase
                 'user_id' => $a->id, 'video_id' => $videoA, 'tanggal' => $tanggal, 'views' => $views, 'diambil_pada' => now(),
             ]);
         }
-        $this->getJson("/api/kalender/{$item}/angka")
+        $this->getJson("/api/kalender/{$this->uuid('kalender_item', $item)}/angka")
             ->assertJsonPath('data.hari1', ['tanggal' => '2026-12-01', 'views' => 10, 'menit_ditonton' => null, 'sub_masuk' => null])
             ->assertJsonPath('data.hari7.views', 0)
             ->assertJsonPath('meta.kecukupan', 'cukup');
 
         // Video dihapus: item tetap, video_id kosong.
-        DB::table('video')->where('id', $videoA)->delete();
+        app(PenggunaAktif::class)->sebagai($a->id, fn () => DB::transaction(fn () => app(LayananHapus::class)->videoHilang(Kanal::firstOrFail(), [])));
         $this->assertDatabaseHas('kalender_item', ['id' => $item, 'user_id' => $a->id, 'video_id' => null]);
     }
 
@@ -240,18 +245,18 @@ class IrisanEnamATest extends TestCase
 
         $ide = $this->postJson('/api/ide', ['judul' => 'x'])->assertJsonPath('meta.data_sampai', $sampai)->json('data.id');
         $this->getJson('/api/ide')->assertJsonPath('meta.data_sampai', $sampai);
-        $id = $this->postJson("/api/ide/{$ide}/jadikan-episode", ['jadwal_pada' => '2027-01-10'])
+        $id = $this->postJson("/api/ide/{$this->uuid('ide', $ide)}/jadikan-episode", ['jadwal_pada' => '2027-01-10'])
             ->assertJsonStructure(['data' => $item])->assertJsonPath('meta.data_sampai', $sampai)->json('data.id');
 
         $this->postJson('/api/kalender', ['judul' => 'y'])->assertJsonStructure(['data' => $item]);
-        $this->patchJson("/api/kalender/{$id}", ['judul' => 'z'])->assertJsonStructure(['data' => $item]);
+        $this->patchJson("/api/kalender/{$this->uuid('kalender_item', $id)}", ['judul' => 'z'])->assertJsonStructure(['data' => $item]);
         $this->getJson('/api/kalender')->assertJsonStructure(['data' => ['items' => ['*' => $item]]]);
         $this->getJson('/api/kalender/bulan?bulan=2027-01')->assertJsonCount(1, 'data.items')
             ->assertJsonStructure(['data' => ['items' => ['*' => $item]]]);
 
-        $this->getJson("/api/kalender/{$id}/tahap")->assertJsonPath('meta.data_sampai', $sampai);
-        $this->postJson("/api/kalender/{$id}/tahap")->assertJsonPath('meta.data_sampai', $sampai);
-        $this->patchJson("/api/kalender/{$id}/tahap/riset", ['selesai' => false])->assertOk()
+        $this->getJson("/api/kalender/{$this->uuid('kalender_item', $id)}/tahap")->assertJsonPath('meta.data_sampai', $sampai);
+        $this->postJson("/api/kalender/{$this->uuid('kalender_item', $id)}/tahap")->assertJsonPath('meta.data_sampai', $sampai);
+        $this->patchJson("/api/kalender/{$this->uuid('kalender_item', $id)}/tahap/riset", ['selesai' => false])->assertOk()
             ->assertJsonStructure(['data' => ['tahap', 'tenggat', 'selesai_pada', 'daftar_periksa'], 'meta' => ['data_sampai', 'kecukupan']])
             ->assertJsonPath('data.tahap', 'riset')
             ->assertJsonPath('meta.data_sampai', $sampai);
@@ -262,8 +267,8 @@ class IrisanEnamATest extends TestCase
             'user_id' => $a->id, 'kanal_id' => DB::table('video')->where('id', $video)->value('kanal_id'),
             'tanggal' => '2026-12-28', 'views' => 1, 'diambil_pada' => now(),
         ]);
-        $this->patchJson("/api/kalender/{$id}", ['status' => 'terbit', 'video_id' => $video])->assertOk();
-        $this->getJson("/api/kalender/{$id}/angka")->assertJsonPath('meta.data_sampai', '2026-12-28');
+        $this->patchJson("/api/kalender/{$this->uuid('kalender_item', $id)}", ['status' => 'terbit', 'video_id' => $this->uuid('video', $video)])->assertOk();
+        $this->getJson("/api/kalender/{$this->uuid('kalender_item', $id)}/angka")->assertJsonPath('meta.data_sampai', '2026-12-28');
     }
 
     public function test_satu_email_gabungan_per_hari_dan_dua_akun_terpisah(): void
@@ -271,7 +276,7 @@ class IrisanEnamATest extends TestCase
         [$a, $b] = [$this->pengguna(), $this->pengguna()];
         $this->actingAs($a);
         $item = $this->item($a, '2027-01-02', judul: "Episode A\r\nbaris");
-        $this->postJson("/api/kalender/{$item}/tahap")->assertOk();
+        $this->postJson("/api/kalender/{$this->uuid('kalender_item', $item)}/tahap")->assertOk();
         $this->item($b, '2027-01-02', judul: 'Episode B');
         $this->ideLama($a, 'Ide lama A');
         $this->ideLama($b, 'Ide lama B');
@@ -311,7 +316,7 @@ class IrisanEnamATest extends TestCase
         $this->ingatkan();
 
         $selesai = $this->item($a, '2027-01-02', judul: 'Sudah selesai');
-        $this->postJson("/api/kalender/{$selesai}/tahap")->assertOk();
+        $this->postJson("/api/kalender/{$this->uuid('kalender_item', $selesai)}/tahap")->assertOk();
         $batal = $this->item($a, '2027-01-02', judul: 'Dibatalkan');
         $lewat = $this->item($a, '2026-12-31', judul: 'Lewat besok');
         $ide = $this->ideLama($a, 'Disentuh lagi');
@@ -320,11 +325,11 @@ class IrisanEnamATest extends TestCase
         Mail::assertSentCount(1);
 
         foreach (['riset', 'rekam', 'edit'] as $tahap) {
-            $this->patchJson("/api/kalender/{$selesai}/tahap/{$tahap}", ['selesai' => true])->assertOk();
+            $this->patchJson("/api/kalender/{$this->uuid('kalender_item', $selesai)}/tahap/{$tahap}", ['selesai' => true])->assertOk();
         }
-        $this->patchJson("/api/kalender/{$selesai}", ['status' => 'batal'])->assertOk();
-        $this->patchJson("/api/kalender/{$batal}", ['status' => 'batal'])->assertOk();
-        $this->patchJson("/api/ide/{$ide}", ['catatan' => 'lanjut'])->assertOk();
+        $this->patchJson("/api/kalender/{$this->uuid('kalender_item', $selesai)}", ['status' => 'batal'])->assertOk();
+        $this->patchJson("/api/kalender/{$this->uuid('kalender_item', $batal)}", ['status' => 'batal'])->assertOk();
+        $this->patchJson("/api/ide/{$this->uuid('ide', $ide)}", ['catatan' => 'lanjut'])->assertOk();
         $this->travel(1)->days();
         $this->ingatkan();
 
@@ -350,18 +355,18 @@ class IrisanEnamATest extends TestCase
         $this->ingatkan();
         $this->assertSame(1, DB::table('notifikasi')->where('jenis', 'ide_lama')->count());
 
-        $this->patchJson("/api/ide/{$ide}", ['catatan' => 'x'])->assertOk();
+        $this->patchJson("/api/ide/{$this->uuid('ide', $ide)}", ['catatan' => 'x'])->assertOk();
         $this->travel(31)->days();
         $this->ingatkan();
         $this->assertSame(2, DB::table('notifikasi')->where('jenis', 'ide_lama')->count());
         Mail::assertSentCount(2);
 
-        $this->deleteJson("/api/ide/{$ide}")->assertNoContent();
+        $this->deleteJson("/api/ide/{$this->uuid('ide', $ide)}")->assertNoContent();
         $item = $this->item($a, CarbonImmutable::now('Asia/Jakarta')->addDays(2)->toDateString());
-        $this->postJson("/api/kalender/{$item}/tahap")->assertOk();
+        $this->postJson("/api/kalender/{$this->uuid('kalender_item', $item)}/tahap")->assertOk();
         $this->ingatkan();
         $this->assertGreaterThan(0, DB::table('notifikasi')->count());
-        $this->deleteJson("/api/kalender/{$item}")->assertNoContent();
+        $this->deleteJson("/api/kalender/{$this->uuid('kalender_item', $item)}")->assertNoContent();
         $this->assertSame(0, DB::table('notifikasi')->count());
     }
 
@@ -386,7 +391,8 @@ class IrisanEnamATest extends TestCase
     {
         $a = $this->pengguna();
         $migrasi = require database_path('migrations/2026_12_30_000020_irisan_6a.php');
-        // draf_episode bergantung pada kunci yang dibuat migrasi ini: dibatalkan dulu, seperti urutan rollback.
+        // Migrasi sesudahnya dibatalkan dulu, seperti urutan rollback; draf_episode bergantung pada kunci migrasi ini.
+        (require database_path('migrations/2026_12_31_000024_tanpa_foreign_key_dan_uuid.php'))->down();
         $draf = require database_path('migrations/2026_12_31_000023_create_draf_episode_table.php');
         $draf->down();
         $migrasi->down();
@@ -409,10 +415,10 @@ class IrisanEnamATest extends TestCase
         $this->actingAs($a);
         $this->postJson('/api/ide', ['judul' => 'x'])->assertCreated();
         $item = $this->item($a, '2027-01-10');
-        $this->postJson("/api/kalender/{$item}/tahap")->assertOk();
+        $this->postJson("/api/kalender/{$this->uuid('kalender_item', $item)}/tahap")->assertOk();
         DB::table('kalender_item')->where('id', $item)->update(['status' => 'terbit', 'terbit_pada' => '2026-12-30', 'video_id' => $video]);
 
-        DB::table('users')->where('id', $a->id)->delete();
+        app(LayananHapus::class)->akun($a);
 
         foreach (['ide', 'tahap_persiapan', 'kalender_item', 'video'] as $tabel) {
             $this->assertSame(0, DB::table($tabel)->count(), $tabel);
