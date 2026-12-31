@@ -11,6 +11,9 @@
 @foreach ($tonggak as $n)
 <p style="margin:0 0 18px;padding:16px;background-color:#DFE3D7;font-weight:bold;">Selamat, kanal Anda mencapai {{ number_format($n, 0, ',', '.') }} subscriber.</p>
 @endforeach
+@if ($tonggak !== [])
+@include('surat.html.asal-youtube')
+@endif
 @if ($target !== null)
 <p style="margin:0 0 18px;">Target {{ $target['periode'] }} ini: {{ $target['terbit'] }} dari {{ $target['jumlah'] }} episode terbit. Masih ada waktu sampai {{ $tgl($target['sampai']) }}.</p>
 @endif
