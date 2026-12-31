@@ -33,6 +33,7 @@ class LayananRekam
     public function __construct(
         private readonly LayananKanal $kanal,
         private readonly KlienYoutube $youtube,
+        private readonly LayananHapus $hapus,
     ) {}
 
     public static function hariIni(): CarbonImmutable
@@ -71,12 +72,17 @@ class LayananRekam
         // try-catch: kegagalan harus tercatat dan tidak menghentikan kanal lain.
         try {
             $mulai = $this->awalTarik($kanal, $hariIni);
-            $jalan = RekamJalan::create([
+            $jalan = DB::transaction(fn (): ?RekamJalan => KunciInduk::kanal($kanal->id) ? RekamJalan::create([
                 'kanal_id' => $kanal->id,
                 'tanggal_target' => $hariIni->toDateString(),
                 'status' => RekamJalan::BERJALAN,
                 'mulai_pada' => now(),
-            ]);
+            ]) : null);
+
+            // Kanal sudah diputus.
+            if ($jalan === null) {
+                return null;
+            }
 
             $token = $this->kanal->tokenAkses($kanal);
 
@@ -300,7 +306,7 @@ class LayananRekam
             $this->simpanRingkasanVideo($terkini, $data['ringkasanVideo']);
 
             return true;
-        });
+        }, 3);
     }
 
     /**
@@ -312,9 +318,9 @@ class LayananRekam
             return;
         }
 
-        // Daftar tidak utuh atau kosong tidak membuktikan video hilang; hapus berantai ke statistiknya.
+        // Daftar tidak utuh atau kosong tidak membuktikan video hilang; yang terhapus ikut statistiknya.
         if ($data['unggahan']['utuh'] && $data['unggahan']['id'] !== []) {
-            Video::where('kanal_id', $kanal->id)->whereNotIn('youtube_video_id', $data['unggahan']['id'])->delete();
+            $this->hapus->videoHilang($kanal, $data['unggahan']['id']);
         }
 
         $sekarang = now();
