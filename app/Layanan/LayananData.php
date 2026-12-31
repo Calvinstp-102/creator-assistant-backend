@@ -95,14 +95,14 @@ class LayananData
             ->orderByDesc('video.id')
             ->forPage($halaman, $perHalaman)
             ->get([
-                'video.id', 'video.judul', 'video.terbit_pada', 'video.durasi', 'video.metadata_diambil_pada',
+                'video.uuid', 'video.judul', 'video.terbit_pada', 'video.durasi', 'video.metadata_diambil_pada',
                 'ringkasan_video.views', 'ringkasan_video.menit_ditonton', 'ringkasan_video.sub_masuk',
             ])
             ->map(function (Video $v): array {
                 $terbit = $v->getAttribute('terbit_pada');
 
                 return [
-                    'id' => $v->getAttribute('id'),
+                    'id' => $v->getAttribute('uuid'),
                     'judul' => $v->getAttribute('judul'),
                     // Disimpan sebagai UTC.
                     'terbit_pada' => is_string($terbit) ? CarbonImmutable::parse($terbit, 'UTC')->toIso8601String() : null,
