@@ -14,9 +14,13 @@
 <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.45;color:#11130F;text-align:left;">
 <tr>
-<td bgcolor="#11130F" style="background-color:#11130F;padding:24px;">
-<div style="font-size:12px;color:#A9B19D;">Creator Assistant</div>
-<h1 style="margin:12px 0 0;font-size:26px;line-height:1.2;color:#C8F532;">@yield('judul')</h1>
+<td bgcolor="#11130F" style="background-color:#11130F;font-size:0;line-height:0;">
+<img src="{{ $message->embed(resource_path('gambar/kop-email.png')) }}" width="600" alt="Creator Assistant" style="display:block;width:100%;max-width:600px;height:auto;border:0;font-size:16px;line-height:1.4;color:#F2F4EC;">
+</td>
+</tr>
+<tr>
+<td bgcolor="#11130F" style="background-color:#11130F;padding:0 24px 24px;">
+<h1 style="margin:0;font-size:26px;line-height:1.2;color:#C8F532;">@yield('judul')</h1>
 </td>
 </tr>
 <tr>
