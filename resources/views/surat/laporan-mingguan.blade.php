@@ -18,4 +18,4 @@ Video yang terbit:
 - tidak ada
 @endforelse
 
-{{ config('services.frontend.url') }}/laporan
+{{ config('services.frontend.url') }}/kanal?tab=laporan
