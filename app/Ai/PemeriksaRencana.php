@@ -12,7 +12,7 @@ class PemeriksaRencana
 
     private const MAKS_ALASAN = 300;
 
-    private const TAUTAN_MARKUP = '/https?:|www\.|\]\s*\(|!\[|<|[\p{L}\p{N}-]\.(?:\p{L}{2,}|xn--)|\*\*|__|`|^\s*#/iu';
+    public const TAUTAN_MARKUP = '/https?:|www\.|\]\s*\(|!\[|<|[\p{L}\p{N}-]\.(?:\p{L}{2,}|xn--)|\*\*|__|`|^\s*#/iu';
 
     /** Model tidak punya data penonton; melengkapi daftar kata PemeriksaChat. */
     private const KLAIM = '/\btren(?:d\w*|nya)?\b|viral|popul[ea]r|ramai|diminati|peminat|dicari|ditanyakan|pencarian|disukai|laris|performa|algoritm|engagement'
@@ -23,7 +23,7 @@ class PemeriksaRencana
     private const UNGKAPAN = '/\bturun[\s-]+temurun\b|\bsetengah[\s-]+matang\b|\bramai-ramai\b/iu';
 
     /** Karakter kendali dan pembalik arah teks. */
-    private const KENDALI = '/[\p{Cc}\x{202A}-\x{202E}\x{2066}-\x{2069}]/u';
+    public const KENDALI = '/[\p{Cc}\x{202A}-\x{202E}\x{2066}-\x{2069}]/u';
 
     public function __construct(private readonly PemeriksaChat $angka = new PemeriksaChat) {}
 
