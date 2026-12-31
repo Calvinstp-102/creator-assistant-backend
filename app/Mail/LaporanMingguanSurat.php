@@ -30,6 +30,6 @@ class LaporanMingguanSurat extends Mailable
 
     public function content(): Content
     {
-        return new Content(text: 'surat.laporan-mingguan');
+        return new Content(view: 'surat.html.laporan-mingguan', text: 'surat.laporan-mingguan');
     }
 }
