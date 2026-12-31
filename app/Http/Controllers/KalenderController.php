@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Isolasi\PenggunaAktif;
+use App\Layanan\KunciInduk;
+use App\Layanan\LayananHapus;
 use App\Layanan\LayananMomen;
 use App\Layanan\LayananPersiapan;
 use App\Layanan\LayananTarget;
@@ -18,6 +21,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -42,7 +46,7 @@ class KalenderController extends Controller
         )['halaman'] ?? 1);
 
         $total = KalenderItem::count();
-        $items = KalenderItem::orderByRaw('jadwal_pada desc nulls first')->orderByDesc('id')
+        $items = KalenderItem::with('video')->orderByRaw('jadwal_pada desc nulls first')->orderByDesc('id')
             ->forPage($halaman, self::PER_HALAMAN)->get()
             ->map(fn (KalenderItem $k) => $k->ringkas());
 
@@ -56,7 +60,7 @@ class KalenderController extends Controller
 
     public function tampil(string $id): JsonResponse
     {
-        $item = KalenderItem::findOrFail((int) $id);
+        $item = KalenderItem::where('uuid', $id)->firstOrFail();
         Gate::authorize('view', $item);
 
         return $this->sukses($item->ringkas());
@@ -72,7 +76,7 @@ class KalenderController extends Controller
         );
         $awal = CarbonImmutable::parse($isian['bulan'].'-01');
 
-        $items = KalenderItem::with('tahap')->whereRaw(
+        $items = KalenderItem::with(['tahap', 'video'])->whereRaw(
             'coalesce(terbit_pada, jadwal_pada) between ? and ?',
             [$awal->toDateString(), $awal->endOfMonth()->toDateString()],
         )->orderByRaw('coalesce(terbit_pada, jadwal_pada)')->orderBy('id')->limit(self::MAKS_BULAN + 1)->get();
@@ -89,7 +93,7 @@ class KalenderController extends Controller
     public function tertunggak(Request $request): JsonResponse
     {
         $hariIni = $this->hariIni($request);
-        $items = KalenderItem::with('tahap')->where('status', KalenderItem::DIJADWALKAN)
+        $items = KalenderItem::with(['tahap', 'video'])->where('status', KalenderItem::DIJADWALKAN)
             ->where(fn ($k) => $k->where('jadwal_pada', '<', $hariIni)
                 ->orWhereHas('tahap', fn ($t) => $t->whereNull('selesai_pada')->where('tenggat', '<', $hariIni)))
             ->orderBy('jadwal_pada')->orderBy('id')->limit(self::MAKS_TERTUNGGAK + 1)->get();
@@ -108,6 +112,7 @@ class KalenderController extends Controller
         $this->wajibJadwal($status, $isian['jadwal_pada'] ?? null);
 
         $item = DB::transaction(function () use ($isian, $status, $hariIni): KalenderItem {
+            KunciInduk::wajibAkun(app(PenggunaAktif::class)->id());
             $item = KalenderItem::create([
                 'judul' => $isian['judul'],
                 'jadwal_pada' => $isian['jadwal_pada'] ?? null,
@@ -128,7 +133,7 @@ class KalenderController extends Controller
 
         // Dikunci: status dan terbit_pada harus berubah bersama.
         $item = DB::transaction(function () use ($id, $request, $hariIni): KalenderItem {
-            $item = KalenderItem::lockForUpdate()->findOrFail((int) $id);
+            $item = KalenderItem::where('uuid', $id)->lockForUpdate()->firstOrFail();
             Gate::authorize('update', $item);
 
             $isian = $this->isian($request, $hariIni, ['sometimes', 'required']) + $this->isianVideo($request);
@@ -146,24 +151,25 @@ class KalenderController extends Controller
             $this->persiapan->sesuaikan($item, $statusLama, $jadwalLama, $terbitLama, $hariIni);
 
             return $item;
-        });
+            // Diulang bila berselisih kunci: di sini item lalu video, di LayananHapus video lalu item.
+        }, 3);
 
         return $this->sukses($item->ringkas());
     }
 
-    public function hapus(string $id): Response
+    public function hapus(string $id, LayananHapus $hapus): Response
     {
-        $item = KalenderItem::findOrFail((int) $id);
+        $item = KalenderItem::where('uuid', $id)->firstOrFail();
         Gate::authorize('delete', $item);
 
         // Item dulu: menunggu pengingat yang sedang menguncinya, lalu notifikasinya (memuat judul) ikut terhapus.
-        DB::transaction(function () use ($item): void {
-            $item->delete();
+        DB::transaction(function () use ($item, $hapus): void {
+            $hapus->item($item->id);
             Notifikasi::whereIn('jenis', [Notifikasi::JADWAL_DEKAT, Notifikasi::TAHAP_TENGGAT])
                 ->where(fn ($k) => $k->where('kunci_dedup', 'like', "jadwal:{$item->id}:%")
                     ->orWhere('kunci_dedup', 'like', "tahap:{$item->id}:%"))
                 ->delete();
-        });
+        }, 3);
 
         return response()->noContent();
     }
@@ -171,22 +177,25 @@ class KalenderController extends Controller
     /**
      * Video orang lain ditolak sama seperti video yang tidak ada.
      *
-     * @return array{video_id?: int|null}
+     * @return array{video_id?: int|null} primary key; dari luar masuk sebagai uuid
      */
     private function isianVideo(Request $request): array
     {
-        $isian = $request->validate(['video_id' => ['sometimes', 'nullable', 'integer', function (string $atribut, mixed $nilai, Closure $gagal): void {
+        $video = null;
+        $isian = $request->validate(['video_id' => ['sometimes', 'nullable', function (string $atribut, mixed $nilai, Closure $gagal) use (&$video): void {
             // Dikunci: rekaman yang bersamaan tidak menghapus video sebelum item tersimpan.
-            if (filter_var($nilai, FILTER_VALIDATE_INT) === false || Video::whereKey((int) $nilai)->lockForUpdate()->first() === null) {
+            $video = is_string($nilai) && Str::isUuid($nilai) ? Video::where('uuid', $nilai)->lockForUpdate()->first() : null;
+
+            if ($video === null) {
                 $gagal('Video tidak ditemukan.');
             }
-        }]], ['video_id.integer' => 'Video tidak ditemukan.']);
+        }]]);
 
         if (! array_key_exists('video_id', $isian)) {
             return [];
         }
 
-        return ['video_id' => $isian['video_id'] === null ? null : (int) $isian['video_id']];
+        return ['video_id' => $video === null ? null : (int) $video->getKey()];
     }
 
     private function wajibJadwal(string $status, ?string $jadwal): void
