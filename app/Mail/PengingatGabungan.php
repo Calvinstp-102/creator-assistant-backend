@@ -37,6 +37,6 @@ class PengingatGabungan extends Mailable
 
     public function content(): Content
     {
-        return new Content(text: 'surat.pengingat-gabungan');
+        return new Content(view: 'surat.html.pengingat-gabungan', text: 'surat.pengingat-gabungan');
     }
 }
