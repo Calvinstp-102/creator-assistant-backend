@@ -140,7 +140,7 @@ class LayananRencana
      * Ide bisa dihapus selagi model menjawab: diperiksa lagi di bawah kunci baris rencana,
      * kunci yang sama dipakai penghapusan ide.
      *
-     * @param  list<array{tanggal: string, judul: string, ide_id: int|null, asal: string, alasan: string|null}>  $usulan
+     * @param  list<array{tanggal: string, judul: string, ide_id: string|null, asal: string, alasan: string|null}>  $usulan  ide_id masih uuid
      */
     private function simpan(int $id, array $usulan): void
     {
@@ -152,14 +152,27 @@ class LayananRencana
                 throw new GalatRencana('sudah_disetujui');
             }
 
-            $ada = Ide::whereKey(array_filter(array_column($usulan, 'ide_id')))->pluck('id')->all();
-            $usulan = array_values(array_filter($usulan, fn (array $u) => $u['ide_id'] === null || in_array($u['ide_id'], $ada, true)));
+            // Model memakai uuid; yang disimpan primary key. Ide yang sudah dihapus dibuang.
+            $ada = Ide::whereIn('uuid', array_values(array_filter(array_column($usulan, 'ide_id'))))->pluck('id', 'uuid');
+            $sah = [];
 
-            if ($usulan === []) {
+            foreach ($usulan as $u) {
+                if ($u['ide_id'] !== null) {
+                    if (! $ada->has($u['ide_id'])) {
+                        continue;
+                    }
+
+                    $u['ide_id'] = (int) $ada->get($u['ide_id']);
+                }
+
+                $sah[] = $u;
+            }
+
+            if ($sah === []) {
                 throw new GalatRencana('usul_gagal');
             }
 
-            $rencana->update(['usulan' => $usulan]);
+            $rencana->update(['usulan' => $sah]);
         });
     }
 
@@ -174,6 +187,7 @@ class LayananRencana
     private function klaim(CarbonImmutable $minggu): int
     {
         return DB::transaction(function () use ($minggu): int {
+            KunciInduk::wajibAkun(app(PenggunaAktif::class)->id());
             RencanaMingguan::query()->insertOrIgnore([
                 'user_id' => app(PenggunaAktif::class)->id(),
                 'minggu' => $minggu->toDateString(),
@@ -230,7 +244,7 @@ class LayananRencana
 
     /**
      * @param  list<string>  $kosong
-     * @return array{string, array<int, string>} JSON untuk model, lalu id => judul ide yang dikirim
+     * @return array{string, array<string, string>} JSON untuk model, lalu uuid => judul ide yang dikirim
      */
     private function masukan(CarbonImmutable $minggu, int $jumlah, array $kosong): array
     {
@@ -245,7 +259,7 @@ class LayananRencana
                 'hari' => self::HARI[CarbonImmutable::parse($t)->dayOfWeekIso - 1],
             ], $kosong),
             'bank_ide' => $ide->map(fn (Ide $i) => [
-                'ide_id' => $i->id,
+                'ide_id' => $i->uuid,
                 'judul' => mb_substr($i->judul, 0, self::MAKS_JUDUL),
                 'catatan' => $i->catatan === null ? null : mb_substr($i->catatan, 0, self::MAKS_CATATAN),
             ])->all(),
@@ -255,6 +269,6 @@ class LayananRencana
             ])->values()->all(),
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
 
-        return [$isi, $ide->mapWithKeys(fn (Ide $i) => [$i->id => $i->judul])->all()];
+        return [$isi, $ide->mapWithKeys(fn (Ide $i) => [$i->uuid => $i->judul])->all()];
     }
 }
