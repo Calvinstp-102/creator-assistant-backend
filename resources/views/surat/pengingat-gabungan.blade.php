@@ -1,34 +1,35 @@
 @php($bersih = fn (string $teks): string => preg_replace('/[\p{Cc}\p{Zl}\p{Zp}]+/u', ' ', $teks))
+@php($tgl = App\Layanan\Tanggal::indonesia(...))
 @foreach ($tonggak as $n)
 Selamat, kanal Anda mencapai {{ number_format($n, 0, ',', '.') }} subscriber.
 
 @endforeach
 @if ($target !== null)
-Target {{ $target['periode'] }} ini: {{ $target['terbit'] }} dari {{ $target['jumlah'] }} episode terbit. Masih ada waktu sampai {{ $target['sampai'] }}.
+Target {{ $target['periode'] }} ini: {{ $target['terbit'] }} dari {{ $target['jumlah'] }} episode terbit. Masih ada waktu sampai {{ $tgl($target['sampai']) }}.
 
 @endif
 @if ($momen !== [])
 Momen yang mendekat:
 @foreach ($momen as $m)
-- {{ $m['nama'] }} ({{ $m['tanggal'] }}{{ $m['perkiraan'] ? ', perkiraan' : '' }}, {{ $m['lagi'] === 0 ? 'hari ini' : $m['lagi'].' hari lagi' }})
+- {{ $m['nama'] }} ({{ $tgl($m['tanggal']) }}{{ $m['perkiraan'] ? ', perkiraan' : '' }}, {{ $m['lagi'] === 0 ? 'hari ini' : $m['lagi'].' hari lagi' }})
 @endforeach
 
 @endif
 @if ($upload !== null)
-Sudah {{ $upload['hari'] }} hari sejak episode terakhir yang Anda tandai terbit ({{ $upload['terakhir'] }}).
+Sudah {{ $upload['hari'] }} hari sejak episode terakhir yang Anda tandai terbit ({{ $tgl($upload['terakhir']) }}).
 
 @endif
 @if ($jadwal !== [])
-Episode yang segera tayang:
+Episode yang segera terbit:
 @foreach ($jadwal as $e)
-- {!! $bersih($e['judul']) !!} ({{ $e['tanggal'] }}, {{ $e['sisa'] === 0 ? 'hari ini' : $e['sisa'].' hari lagi' }})
+- {!! $bersih($e['judul']) !!} ({{ $tgl($e['tanggal']) }}, {{ $e['sisa'] === 0 ? 'hari ini' : $e['sisa'].' hari lagi' }})
 @endforeach
 
 @endif
 @if ($tahap !== [])
 Persiapan yang sudah sampai tenggat:
 @foreach ($tahap as $t)
-- {!! $bersih($t['judul']) !!}: {{ $t['tahap'] }} (tenggat {{ $t['tenggat'] }})
+- {!! $bersih($t['judul']) !!}: {{ ucfirst($t['tahap']) }} (tenggat {{ $tgl($t['tenggat']) }})
 @endforeach
 
 @endif
