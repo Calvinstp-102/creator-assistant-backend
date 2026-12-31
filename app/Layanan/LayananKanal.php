@@ -138,14 +138,33 @@ class LayananKanal
             return;
         }
 
-        $baru = $this->notifikasi->buat(
+        $this->notifikasi->buat(
             Notifikasi::KANAL_TERPUTUS,
-            "kanal_terputus:{$kanal->id}:{$kanal->terputus_pada?->getTimestamp()}",
-            ['dihapus_pada' => $hapusPada->toIso8601String()],
+            $this->kunciTerputus($kanal),
+            // email_tertunda tidak dikirim API; notifikasi tanpa tanda ini tidak pernah diemail ulang.
+            ['dihapus_pada' => $hapusPada->toIso8601String(), 'email_tertunda' => true],
             $kanal->id,
         );
 
-        if (! $baru || ! Pengaturan::aktif()->email_kanal_terputus) {
+        $this->emailTerputus($kanal);
+    }
+
+    /**
+     * Mengirim email kanal terputus yang belum terkirim; aman dipanggil tiap jalan.
+     * diemail_pada diklaim sebelum kirim dan hanya dilepas bila email pasti belum keluar.
+     */
+    public function emailTerputus(Kanal $kanal): void
+    {
+        $hapusPada = $kanal->dihapusPada();
+
+        if ($kanal->status_sebab !== Kanal::TOKEN_MATI || $hapusPada === null || ! Pengaturan::aktif()->email_kanal_terputus) {
+            return;
+        }
+
+        $notifikasi = fn () => Notifikasi::where('jenis', Notifikasi::KANAL_TERPUTUS)
+            ->where('kunci_dedup', $this->kunciTerputus($kanal));
+
+        if ($notifikasi()->where('data->email_tertunda', true)->whereNull('diemail_pada')->update(['diemail_pada' => now()]) !== 1) {
             return;
         }
 
@@ -155,8 +174,17 @@ class LayananKanal
         try {
             Mail::to($user->email)->send(new KanalTerputus($hapusPada->setTimezone($user->zona_waktu)));
         } catch (Throwable $e) {
+            if (LayananLaporan::belumTerkirim($e)) {
+                $notifikasi()->update(['diemail_pada' => null]);
+            }
+
             Log::warning('Email kanal terputus gagal.', ['kanal_id' => $kanal->id, 'jenis' => $e::class]);
         }
+    }
+
+    private function kunciTerputus(Kanal $kanal): string
+    {
+        return "kanal_terputus:{$kanal->id}:{$kanal->terputus_pada?->getTimestamp()}";
     }
 
     private function tolak(TokenGoogle $token, string $kode): string
