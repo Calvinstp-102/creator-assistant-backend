@@ -116,7 +116,7 @@ class PengingatJadwalTest extends TestCase
                 return false;
             }
 
-            $s->assertSeeInText('Punya A & "kawan" (2027-01-01, 1 hari lagi)');
+            $s->assertSeeInText('Punya A & "kawan" (1 Januari 2027, 1 hari lagi)');
             $s->assertDontSeeInText('Punya B');
 
             return true;
@@ -243,7 +243,7 @@ class PengingatJadwalTest extends TestCase
         $this->ingatkan();
 
         Mail::assertSent(PengingatGabungan::class, function (PengingatGabungan $s) {
-            $s->assertSeeInText('- Satu Baris palsu (2027-01-01');
+            $s->assertSeeInText('- Satu Baris palsu (1 Januari 2027');
 
             return true;
         });
