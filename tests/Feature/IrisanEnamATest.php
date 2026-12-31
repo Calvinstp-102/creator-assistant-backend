@@ -140,12 +140,12 @@ class IrisanEnamATest extends TestCase
         $this->patchJson("/api/kalender/{$item}/tahap/riset", ['selesai' => true])->assertOk();
         $this->patchJson("/api/kalender/{$item}/tahap/rekam", ['daftar_periksa' => [['teks' => 'Mik', 'selesai' => true]]])->assertOk();
 
-        $this->patchJson("/api/kalender/{$item}", ['jadwal_pada' => null])->assertOk();
+        $this->patchJson("/api/kalender/{$item}", ['jadwal_pada' => null, 'status' => 'ide'])->assertOk();
         $this->getJson("/api/kalender/{$item}/tahap")
             ->assertJsonPath('data.items.*.tenggat', ['2027-01-03', '2027-01-05', '2027-01-07', '2027-01-09']);
 
         // Yang sudah selesai tetap.
-        $this->patchJson("/api/kalender/{$item}", ['jadwal_pada' => '2027-02-20'])->assertOk();
+        $this->patchJson("/api/kalender/{$item}", ['jadwal_pada' => '2027-02-20', 'status' => 'dijadwalkan'])->assertOk();
         $this->getJson("/api/kalender/{$item}/tahap")
             ->assertJsonPath('data.items.*.tenggat', ['2027-01-03', '2027-02-15', '2027-02-17', '2027-02-19'])
             ->assertJsonPath('data.items.1.daftar_periksa.0.teks', 'Mik');
@@ -287,8 +287,8 @@ class IrisanEnamATest extends TestCase
 
             // riset (26/12), rekam (28/12), edit (30/12); unggah (1/1) belum.
             $this->assertSame(['riset', 'rekam', 'edit'], array_column($s->tahap, 'tahap'));
-            $s->assertSeeInText('- Episode A baris (2027-01-02, 2 hari lagi)');
-            $s->assertSeeInText('- Episode A baris: riset (tenggat 2026-12-26)');
+            $s->assertSeeInText('- Episode A baris (2 Januari 2027, 2 hari lagi)');
+            $s->assertSeeInText('- Episode A baris: Riset (tenggat 26 Desember 2026)');
             $s->assertSeeInText('- Ide lama A (31 hari)');
             $s->assertDontSeeInText('Episode B');
             $s->assertDontSeeInText('Ide lama B');
