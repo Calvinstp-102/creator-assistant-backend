@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $judul_diambil_pada
  * @property Carbon|null $izin_dicek_pada
  * @property Carbon|null $direkam_pada
+ * @property int|null $tonggak_subscriber
  */
 #[Fillable(['youtube_channel_id', 'judul', 'judul_diambil_pada', 'refresh_token', 'status', 'status_sebab', 'terputus_pada'])]
 #[Hidden(['refresh_token'])]
@@ -53,6 +54,7 @@ class Kanal extends Model
             'judul_diambil_pada' => 'datetime',
             'izin_dicek_pada' => 'datetime',
             'direkam_pada' => 'datetime',
+            'tonggak_subscriber' => 'integer',
         ];
     }
 
