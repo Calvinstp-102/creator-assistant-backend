@@ -12,6 +12,7 @@ use App\Ai\PenyediaTiruan;
 use App\Ai\PutaranAi;
 use App\Isolasi\PenggunaAktif;
 use App\Layanan\LayananChat;
+use App\Layanan\LayananHapus;
 use App\Models\Kanal;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -62,7 +63,7 @@ class ChatTest extends TestCase
         $this->assertDatabaseCount('pemakaian_ai', 1);
         $this->assertDatabaseHas('pemakaian_ai', ['tujuan' => 'chat', 'status' => 'selesai', 'token_masuk' => 600, 'token_keluar' => 80]);
         $this->assertDatabaseHas('percakapan', ['id' => $id, 'judul' => 'Berapa views saya?']);
-        $this->actingAs($user)->getJson("/api/percakapan/{$id}/pesan")->assertOk()->assertJsonCount(2, 'data.items')->assertJsonPath('meta.kecukupan', 'cukup');
+        $this->actingAs($user)->getJson("/api/percakapan/{$this->uuid('percakapan', $id)}/pesan")->assertOk()->assertJsonCount(2, 'data.items')->assertJsonPath('meta.kecukupan', 'cukup');
         $this->actingAs($user)->getJson('/api/percakapan')->assertOk()->assertJsonPath('data.items.0.judul', 'Berapa views saya?');
     }
 
@@ -163,13 +164,13 @@ class ChatTest extends TestCase
         $idB = $this->percakapan($b);
 
         $this->actingAs($b)->getJson('/api/percakapan')->assertOk()->assertJsonCount(1, 'data.items');
-        $this->actingAs($b)->getJson("/api/percakapan/{$idA}/pesan")->assertNotFound();
-        $this->actingAs($b)->deleteJson("/api/percakapan/{$idA}")->assertNotFound();
+        $this->actingAs($b)->getJson("/api/percakapan/{$this->uuid('percakapan', $idA)}/pesan")->assertNotFound();
+        $this->actingAs($b)->deleteJson("/api/percakapan/{$this->uuid('percakapan', $idA)}")->assertNotFound();
         $this->model();
         $this->kirim($b, $idA)->assertNotFound();
         $this->assertDatabaseHas('percakapan', ['id' => $idA]);
         $this->assertDatabaseCount('pemakaian_ai', 0);
-        $this->actingAs($a)->deleteJson("/api/percakapan/{$idA}")->assertNoContent();
+        $this->actingAs($a)->deleteJson("/api/percakapan/{$this->uuid('percakapan', $idA)}")->assertNoContent();
         $this->assertDatabaseHas('percakapan', ['id' => $idB]);
     }
 
@@ -194,7 +195,7 @@ class ChatTest extends TestCase
         DB::table('kalender_item')->insert(['user_id' => $lain->id, 'judul' => 'Rencana Pak Tarmo', 'status' => 'ide']);
         $saya = $this->pengguna();
         if (isset($input['id'])) {
-            $input['id'] = (int) DB::table('video')->where('user_id', $lain->id)->value('id');
+            $input['id'] = (string) DB::table('video')->where('user_id', $lain->id)->value('uuid');
         }
 
         $hasil = app(PenggunaAktif::class)->sebagai($saya->id, fn () => app(AlatChat::class)
@@ -219,7 +220,7 @@ class ChatTest extends TestCase
         $this->model(PenyediaTiruan::teks('Data masih kurang.'));
         $this->kirim($user, $id)->assertCreated();
 
-        DB::table('kanal')->where('user_id', $user->id)->delete();
+        app(PenggunaAktif::class)->sebagai($user->id, fn () => app(LayananHapus::class)->kanal(Kanal::firstOrFail()));
 
         $this->assertDatabaseCount('percakapan', 0);
         $this->assertDatabaseCount('pesan', 0);
@@ -232,7 +233,7 @@ class ChatTest extends TestCase
         $id = $this->percakapan($user);
         $ai = $this->model(PenyediaTiruan::teks('Data masih kurang.'));
         $this->kirim($user, $id)->assertCreated();
-        $this->actingAs($user)->deleteJson("/api/percakapan/{$id}")->assertNoContent();
+        $this->actingAs($user)->deleteJson("/api/percakapan/{$this->uuid('percakapan', $id)}")->assertNoContent();
 
         $this->kirim($user, $this->percakapan($user))->assertStatus(429)->assertJsonPath('kode', 'kuota_habis');
 
@@ -517,13 +518,16 @@ class ChatTest extends TestCase
 
     private function percakapan(User $user): int
     {
-        return (int) $this->actingAs($user)->postJson('/api/percakapan')->assertCreated()->json('data.id');
+        $uuid = $this->actingAs($user)->postJson('/api/percakapan')->assertCreated()->json('data.id');
+
+        // Uji memeriksa basis data dengan primary key.
+        return (int) DB::table('percakapan')->where('uuid', $uuid)->value('id');
     }
 
     /** @return TestResponse<Response> */
     private function kirim(User $user, int $id, string $isi = 'Bagaimana kanal saya?'): TestResponse
     {
-        return $this->actingAs($user)->postJson("/api/percakapan/{$id}/pesan", ['isi' => $isi]);
+        return $this->actingAs($user)->postJson("/api/percakapan/{$this->uuid('percakapan', $id)}/pesan", ['isi' => $isi]);
     }
 
     private function pesan(User $user, int $id, string $peran, string $isi, \DateTimeInterface $pada): void
