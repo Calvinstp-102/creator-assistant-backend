@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Kanal;
 use App\Models\LaporanMingguan;
 use App\Models\Video;
 use Carbon\CarbonImmutable;
@@ -26,9 +27,11 @@ class LaporanController extends Controller
         $video = Video::whereIn('id', $laporan->flatMap(fn (LaporanMingguan $l) => $l->angka['video'])->all())
             ->orderBy('terbit_pada')->get();
 
+        $kanal = Kanal::whereKey($laporan->pluck('kanal_id')->all())->pluck('uuid', 'id');
+
         $items = $laporan->map(fn (LaporanMingguan $l) => [
-            'id' => $l->id,
-            'kanal_id' => $l->kanal_id,
+            'id' => $l->uuid,
+            'kanal_id' => $kanal->get($l->kanal_id),
             'minggu' => $l->minggu,
             'sampai' => $l->sampai,
             'minggu_ini' => LaporanMingguan::urutAngka($l->angka['minggu_ini']),
@@ -37,7 +40,7 @@ class LaporanController extends Controller
                 $terbit = $v->getAttribute('terbit_pada');
 
                 return [
-                    'id' => $v->getAttribute('id'),
+                    'id' => $v->getAttribute('uuid'),
                     'judul' => $v->getAttribute('judul'),
                     'terbit_pada' => is_string($terbit) ? CarbonImmutable::parse($terbit, 'UTC')->toIso8601String() : null,
                 ];
