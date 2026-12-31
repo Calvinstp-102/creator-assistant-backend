@@ -12,6 +12,7 @@ use App\Http\Controllers\NotifikasiController;
 use App\Http\Controllers\OauthController;
 use App\Http\Controllers\PengaturanController;
 use App\Http\Controllers\PercakapanController;
+use App\Http\Controllers\RencanaController;
 use App\Http\Controllers\SesiController;
 use App\Http\Controllers\UndanganController;
 use Illuminate\Support\Facades\Route;
@@ -58,6 +59,9 @@ Route::middleware('sesi')->group(function (): void {
         Route::patch('/ide/{id}', [IdeController::class, 'ubah'])->where('id', '[0-9]{1,18}');
         Route::delete('/ide/{id}', [IdeController::class, 'hapus'])->where('id', '[0-9]{1,18}');
         Route::post('/ide/{id}/jadikan-episode', [IdeController::class, 'jadikanEpisode'])->where('id', '[0-9]{1,18}');
+        Route::get('/rencana', [RencanaController::class, 'tampil']);
+        Route::post('/rencana', [RencanaController::class, 'buat']);
+        Route::post('/rencana/{id}/setujui', [RencanaController::class, 'setujui'])->where('id', '[0-9]{1,18}');
         Route::get('/percakapan', [PercakapanController::class, 'daftar']);
         Route::post('/percakapan', [PercakapanController::class, 'buat'])->middleware('throttle:percakapan');
         Route::delete('/percakapan/{id}', [PercakapanController::class, 'hapus'])->where('id', '[0-9]{1,18}');
