@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Isolasi\MilikPengguna;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Tanggal disimpan dan dikirim apa adanya (Y-m-d), tanpa konversi zona.
@@ -29,6 +30,12 @@ class KalenderItem extends Model
     protected $table = 'kalender_item';
 
     protected $guarded = [];
+
+    /** @return HasMany<TahapPersiapan, $this> */
+    public function tahap(): HasMany
+    {
+        return $this->hasMany(TahapPersiapan::class);
+    }
 
     /**
      * @return array{id: int, judul: string, jadwal_pada: string|null, status: string, terbit_pada: string|null, video_id: int|null}
