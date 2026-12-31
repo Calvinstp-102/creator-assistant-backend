@@ -8,6 +8,7 @@ use App\Ai\GalatAi;
 use App\Ai\KuotaHabis;
 use App\Ai\PenyediaAi;
 use App\Layanan\LayananChat;
+use App\Layanan\LayananHapus;
 use App\Models\Kanal;
 use App\Models\Percakapan;
 use App\Models\Pesan;
@@ -16,6 +17,7 @@ use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 class PercakapanController extends Controller
@@ -51,17 +53,21 @@ class PercakapanController extends Controller
 
     public function buat(): JsonResponse
     {
-        $kanal = Kanal::orderBy('id')->first() ?? $this->galat(422, 'tanpa_kanal', 'Sambungkan kanal YouTube dulu.');
-        $percakapan = Percakapan::create(['kanal_id' => $kanal->id, 'dibuat_pada' => now(), 'diperbarui_pada' => now()]);
+        // Kanal dikunci: tidak bisa diputus di antara baca dan simpan.
+        $percakapan = DB::transaction(function (): Percakapan {
+            $kanal = Kanal::orderBy('id')->sharedLock()->first() ?? $this->galat(422, 'tanpa_kanal', 'Sambungkan kanal YouTube dulu.');
+
+            return Percakapan::create(['kanal_id' => $kanal->id, 'dibuat_pada' => now(), 'diperbarui_pada' => now()]);
+        });
 
         return $this->sukses($percakapan->ringkas(), 201);
     }
 
-    public function hapus(string $id): Response
+    public function hapus(string $id, LayananHapus $hapus): Response
     {
-        $percakapan = Percakapan::findOrFail((int) $id);
+        $percakapan = Percakapan::where('uuid', $id)->firstOrFail();
         Gate::authorize('delete', $percakapan);
-        $percakapan->delete();
+        $hapus->percakapan($percakapan->id);
 
         return response()->noContent();
     }
@@ -122,7 +128,7 @@ class PercakapanController extends Controller
 
     private function percakapan(string $id): Percakapan
     {
-        $percakapan = Percakapan::findOrFail((int) $id);
+        $percakapan = Percakapan::where('uuid', $id)->firstOrFail();
         Gate::authorize('view', $percakapan);
 
         return $percakapan;
