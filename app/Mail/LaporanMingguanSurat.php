@@ -21,6 +21,7 @@ class LaporanMingguanSurat extends Mailable
         public readonly ?array $lalu,
         public readonly array $judul,
         public readonly string $narasi,
+        public readonly bool $dariAi,
     ) {}
 
     public function envelope(): Envelope
