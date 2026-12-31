@@ -4,6 +4,7 @@ namespace App\Ai;
 
 use App\Layanan\LayananData;
 use App\Layanan\LayananRekam;
+use App\Layanan\Tanggal;
 use App\Models\KalenderItem;
 use App\Models\Kanal;
 use App\Models\RingkasanPeriode;
@@ -110,7 +111,7 @@ class AlatChat
         }
 
         return $this->hasil($data, [
-            'judul' => "Kanal, {$periode} hari sampai ".($r['sampai'] ?? '-'),
+            'judul' => "Kanal, {$periode} hari sampai ".$this->sampai($r['sampai']),
             'kolom' => ['Metrik', 'Nilai'],
             'baris' => $baris,
         ]);
@@ -144,7 +145,7 @@ class AlatChat
                 'video' => $items,
             ],
             [
-                'judul' => "Video, {$periode} hari sampai ".($r['sampai'] ?? '-'),
+                'judul' => "Video, {$periode} hari sampai ".$this->sampai($r['sampai']),
                 'kolom' => ['Judul', 'Terbit', ...self::KOLOM_ANGKA],
                 'baris' => array_map(fn (array $v) => [$v['judul'], $v['tanggal_terbit'], $v['views'], $v['menit_ditonton'], $v['sub_masuk']], $items),
             ],
@@ -245,6 +246,11 @@ class AlatChat
     private function kecukupanVideo(Kanal $kanal, int $periode, int $total): string
     {
         return $total === 0 ? 'kosong' : $this->data->ringkasan($kanal, $periode)['kecukupan'];
+    }
+
+    private function sampai(?string $tanggal): string
+    {
+        return $tanggal === null ? '-' : Tanggal::indonesia($tanggal);
     }
 
     private function judul(mixed $judul): ?string
