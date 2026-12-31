@@ -98,11 +98,11 @@ class DataKanalTest extends TestCase
             'data' => [
                 'items' => [
                     [
-                        'id' => $basi, 'judul' => 'basi', 'terbit_pada' => '2026-12-01T05:00:00+00:00', 'durasi' => 61,
+                        'id' => $this->uuid('video', $basi), 'judul' => 'basi', 'terbit_pada' => '2026-12-01T05:00:00+00:00', 'durasi' => 61,
                         'views' => null, 'menit_ditonton' => null, 'sub_masuk' => null,
                     ],
                     [
-                        'id' => $tanpa, 'judul' => null, 'terbit_pada' => null, 'durasi' => null,
+                        'id' => $this->uuid('video', $tanpa), 'judul' => null, 'terbit_pada' => null, 'durasi' => null,
                         'views' => null, 'menit_ditonton' => null, 'sub_masuk' => null,
                     ],
                 ],
@@ -134,7 +134,7 @@ class DataKanalTest extends TestCase
             '&urut=terbit_pada' => [$a, $c, $b],
         ] as $isian => $urutan) {
             $items = $this->ambil('video?periode=28'.$isian)->assertOk()->json('data.items');
-            $this->assertSame($urutan, array_column($items, 'id'), $isian);
+            $this->assertSame(array_map(fn (int $id) => $this->uuid('video', $id), $urutan), array_column($items, 'id'), $isian);
         }
     }
 
@@ -181,16 +181,16 @@ class DataKanalTest extends TestCase
         $kanalLain = $this->kanalMilik($lain);
 
         foreach (['ringkasan', 'video'] as $jalur) {
-            $this->getJson("/api/kanal/{$this->kanal->id}/{$jalur}")->assertStatus(401);
+            $this->getJson("/api/kanal/{$this->uuid('kanal', $this->kanal->id)}/{$jalur}")->assertStatus(401);
         }
 
         $this->actingAs($lain);
         foreach (['ringkasan', 'video', 'ringkasan?periode=14'] as $jalur) {
-            $this->getJson("/api/kanal/{$this->kanal->id}/{$jalur}")->assertStatus(404);
+            $this->getJson("/api/kanal/{$this->uuid('kanal', $this->kanal->id)}/{$jalur}")->assertStatus(404);
         }
         // Kanalnya sendiri tidak memuat data akun pertama.
-        $this->getJson("/api/kanal/{$kanalLain->id}/ringkasan")->assertJsonPath('meta.kecukupan', 'kosong');
-        $this->getJson("/api/kanal/{$kanalLain->id}/video")->assertJsonPath('data.total', 0);
+        $this->getJson("/api/kanal/{$this->uuid('kanal', $kanalLain->id)}/ringkasan")->assertJsonPath('meta.kecukupan', 'kosong');
+        $this->getJson("/api/kanal/{$this->uuid('kanal', $kanalLain->id)}/video")->assertJsonPath('data.total', 0);
     }
 
     /**
@@ -198,7 +198,7 @@ class DataKanalTest extends TestCase
      */
     private function ambil(string $jalur): TestResponse
     {
-        return $this->actingAs($this->user)->getJson("/api/kanal/{$this->kanal->id}/{$jalur}");
+        return $this->actingAs($this->user)->getJson("/api/kanal/{$this->uuid('kanal', $this->kanal->id)}/{$jalur}");
     }
 
     private function kanalMilik(User $user): Kanal
