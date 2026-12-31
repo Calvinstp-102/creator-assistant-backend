@@ -244,6 +244,8 @@ class PemeriksaDraf
             '/(?<!puluh[\s-])(?<!ratus[\s-])(?<!ribu[\s-])(?<!juta[\s-])(?<!miliar[\s-])(?<!triliun[\s-])'
                 .'\bsatu\b(?!\s+(?:puluh|ratus|ribu|juta|miliar|triliun))/iu',
             '/\bke(?:tiga|empat|lima|enam|tujuh|delapan|sembilan)(?:nya)?\b(?!\s+(?:puluh|belas|ratus|ribu|juta|miliar|triliun))/iu',
+            // "dari nol" dan "mulai nol" ungkapan, bukan angka.
+            '/\b(?:dari|mulai)\s+nol\b(?!\s+(?:koma|persen))/iu',
         ], ' | ', $teks);
     }
 
