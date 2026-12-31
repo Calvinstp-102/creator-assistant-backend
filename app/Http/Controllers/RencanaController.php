@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Isolasi\PenggunaAktif;
 use App\Layanan\GalatRencana;
+use App\Layanan\KunciInduk;
 use App\Layanan\LayananRencana;
 use App\Models\Ide;
 use App\Models\KalenderItem;
@@ -14,6 +16,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class RencanaController extends Controller
@@ -51,7 +54,8 @@ class RencanaController extends Controller
 
         // Dikunci: dua persetujuan bersamaan tidak membuat episode ganda.
         $items = DB::transaction(function () use ($id, $request, $hariIni): array {
-            $rencana = RencanaMingguan::lockForUpdate()->findOrFail((int) $id);
+            KunciInduk::wajibAkun(app(PenggunaAktif::class)->id());
+            $rencana = RencanaMingguan::where('uuid', $id)->lockForUpdate()->firstOrFail();
             Gate::authorize('update', $rencana);
 
             if ($rencana->status === RencanaMingguan::DISETUJUI) {
@@ -70,8 +74,11 @@ class RencanaController extends Controller
                     'status' => KalenderItem::DIJADWALKAN,
                 ])->refresh()->ringkas();
 
+                // uuid dari permintaan menjadi primary key untuk disimpan.
                 if ($u['ide_id'] !== null) {
-                    $ide[$u['ide_id']]->update(['status' => Ide::DIPAKAI, 'disentuh_pada' => now()]);
+                    $dipakai = $ide[$u['ide_id']];
+                    $dipakai->update(['status' => Ide::DIPAKAI, 'disentuh_pada' => now()]);
+                    $u['ide_id'] = (int) $dipakai->getKey();
                 }
 
                 $disimpan[] = $u + [
@@ -105,7 +112,7 @@ class RencanaController extends Controller
     }
 
     /**
-     * @return list<array{tanggal: string, judul: string, ide_id: int|null}>
+     * @return list<array{tanggal: string, judul: string, ide_id: string|null}>
      */
     private function isian(Request $request, string $minggu, string $hariIni): array
     {
@@ -117,7 +124,7 @@ class RencanaController extends Controller
             'usulan.*' => ['array'],
             'usulan.*.tanggal' => ['required', 'date_format:Y-m-d', "after_or_equal:{$awal}", "before_or_equal:{$akhir}"],
             'usulan.*.judul' => ['required', 'string', 'max:200'],
-            'usulan.*.ide_id' => ['nullable', 'integer', 'distinct'],
+            'usulan.*.ide_id' => ['nullable', 'string', 'uuid', 'distinct:ignore_case'],
         ], [
             'usulan.*.tanggal.*' => 'Tanggal harus di dalam minggu rencana dan tidak lampau.',
             'usulan.*.judul.*' => 'Judul wajib diisi, paling panjang 200 huruf.',
@@ -128,27 +135,27 @@ class RencanaController extends Controller
         return array_values(array_map(fn (array $u) => [
             'tanggal' => (string) $u['tanggal'],
             'judul' => (string) $u['judul'],
-            'ide_id' => isset($u['ide_id']) ? (int) $u['ide_id'] : null,
+            'ide_id' => isset($u['ide_id']) ? Str::lower((string) $u['ide_id']) : null,
         ], $isian['usulan']));
     }
 
     /**
      * Ide orang lain ditolak sama seperti ide yang tidak ada.
      *
-     * @param  list<array{tanggal: string, judul: string, ide_id: int|null}>  $usulan
-     * @return array<int, Ide>
+     * @param  list<array{tanggal: string, judul: string, ide_id: string|null}>  $usulan
+     * @return array<string, Ide> menurut uuid
      */
     private function kunciIde(array $usulan): array
     {
-        $id = array_values(array_filter(array_column($usulan, 'ide_id'), fn (?int $i) => $i !== null));
+        $id = array_values(array_filter(array_column($usulan, 'ide_id'), fn (?string $i) => $i !== null));
         // Diurutkan supaya urutan kuncinya tetap.
-        $ide = Ide::whereKey($id)->where('status', Ide::AKTIF)->orderBy('id')->lockForUpdate()->get();
+        $ide = Ide::whereIn('uuid', $id)->where('status', Ide::AKTIF)->orderBy('id')->lockForUpdate()->get();
 
         if ($ide->count() !== count($id)) {
             throw ValidationException::withMessages(['usulan' => 'Ada ide yang tidak ditemukan atau sudah tidak aktif.']);
         }
 
-        return $ide->keyBy('id')->all();
+        return $ide->keyBy('uuid')->all();
     }
 
     /** @param  array{tanggal: string, judul: string, ide_id: int|null}  $butir */
