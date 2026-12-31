@@ -23,7 +23,7 @@ class EpisodeController extends Controller
 {
     public function tahap(string $id): JsonResponse
     {
-        $item = KalenderItem::findOrFail((int) $id);
+        $item = KalenderItem::where('uuid', $id)->firstOrFail();
         Gate::authorize('view', $item);
 
         return $this->daftarTahap($item);
@@ -32,7 +32,7 @@ class EpisodeController extends Controller
     public function siapkan(string $id, LayananPersiapan $persiapan): JsonResponse
     {
         $item = DB::transaction(function () use ($id, $persiapan): KalenderItem {
-            $item = KalenderItem::lockForUpdate()->findOrFail((int) $id);
+            $item = KalenderItem::where('uuid', $id)->lockForUpdate()->firstOrFail();
             Gate::authorize('update', $item);
             abort_if($item->status !== KalenderItem::DIJADWALKAN || $item->jadwal_pada === null, 422);
             $persiapan->siapkan($item);
@@ -46,7 +46,7 @@ class EpisodeController extends Controller
     public function ubahTahap(string $id, string $tahap, Request $request): JsonResponse
     {
         $baris = DB::transaction(function () use ($id, $tahap, $request): TahapPersiapan {
-            $item = KalenderItem::lockForUpdate()->findOrFail((int) $id);
+            $item = KalenderItem::where('uuid', $id)->lockForUpdate()->firstOrFail();
             Gate::authorize('update', $item);
             $baris = TahapPersiapan::where('kalender_item_id', $item->id)->where('tahap', $tahap)->firstOrFail();
 
@@ -94,7 +94,7 @@ class EpisodeController extends Controller
 
     public function angka(string $id): JsonResponse
     {
-        $item = KalenderItem::findOrFail((int) $id);
+        $item = KalenderItem::where('uuid', $id)->firstOrFail();
         Gate::authorize('view', $item);
         $video = $item->video_id === null ? null : Video::find($item->video_id);
 
@@ -124,7 +124,7 @@ class EpisodeController extends Controller
         $judul = $video->getAttribute('judul');
 
         return $this->suksesData(
-            ['video' => ['id' => $video->getKey(), 'judul' => $judul]] + $hasil,
+            ['video' => ['id' => $video->getAttribute('uuid'), 'judul' => $judul]] + $hasil,
             LayananRekam::dataSampai($kanal),
             match ($ada) {
                 0 => 'kosong',
