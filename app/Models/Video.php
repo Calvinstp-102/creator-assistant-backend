@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Video extends Model
 {
-    use MilikPengguna;
+    use BerUuid, MilikPengguna;
 
     public $timestamps = false;
 
