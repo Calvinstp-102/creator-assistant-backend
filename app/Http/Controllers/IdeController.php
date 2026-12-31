@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Ide;
 use App\Models\KalenderItem;
 use App\Models\Notifikasi;
+use App\Models\RencanaMingguan;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -74,12 +75,26 @@ class IdeController extends Controller
         Gate::authorize('delete', $ide);
 
         // Ide dulu: menunggu pengingat yang sedang menguncinya, lalu notifikasinya (memuat judul) ikut terhapus.
+        // Rencana dikunci sebelum ide: urutan yang sama dengan persetujuan rencana.
         DB::transaction(function () use ($ide): void {
+            $this->buangDariUsul($ide->id);
             $ide->delete();
             Notifikasi::where('jenis', Notifikasi::IDE_LAMA)->where('kunci_dedup', 'like', "ide:{$ide->id}:%")->delete();
         });
 
         return response()->noContent();
+    }
+
+    /** Usul yang belum disetujui tidak menyimpan judul ide yang sudah dihapus. */
+    private function buangDariUsul(int $ideId): void
+    {
+        foreach (RencanaMingguan::where('status', RencanaMingguan::USUL)->orderBy('id')->lockForUpdate()->get() as $rencana) {
+            $sisa = array_values(array_filter($rencana->usulan, fn (array $u) => $u['ide_id'] !== $ideId));
+
+            if (count($sisa) !== count($rencana->usulan)) {
+                $rencana->update(['usulan' => $sisa]);
+            }
+        }
     }
 
     public function jadikanEpisode(string $id, Request $request): JsonResponse
