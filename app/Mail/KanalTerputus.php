@@ -19,6 +19,6 @@ class KanalTerputus extends Mailable
 
     public function content(): Content
     {
-        return new Content(text: 'surat.kanal-terputus');
+        return new Content(view: 'surat.html.kanal-terputus', text: 'surat.kanal-terputus');
     }
 }
