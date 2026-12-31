@@ -9,13 +9,13 @@ class PenyediaTiruan implements PenyediaAi
 {
     public bool $siap = true;
 
-    /** @var list<array{sistem: string, isi: string}> */
+    /** @var list<array{sistem: string, isi: string, maks_token: int|null}> */
     public array $panggilan = [];
 
     /** @var (Closure(string): JawabanAi)|null */
     public ?Closure $jawab = null;
 
-    /** @var list<array{sistem: string, pesan: list<array<string, mixed>>, alat: list<array<string, mixed>>}> */
+    /** @var list<array{sistem: string, pesan: list<array<string, mixed>>, alat: list<array<string, mixed>>, maks_token: int|null}> */
     public array $putaranDipanggil = [];
 
     /** @var (Closure(list<array<string, mixed>>): PutaranAi)|null */
@@ -26,18 +26,18 @@ class PenyediaTiruan implements PenyediaAi
         return $this->siap;
     }
 
-    public function hasilkan(string $sistem, string $isi): JawabanAi
+    public function hasilkan(string $sistem, string $isi, ?int $maksToken = null): JawabanAi
     {
-        $this->panggilan[] = ['sistem' => $sistem, 'isi' => $isi];
+        $this->panggilan[] = ['sistem' => $sistem, 'isi' => $isi, 'maks_token' => $maksToken];
 
         return $this->jawab === null
             ? new JawabanAi('Ada catatan baru untuk kanal Anda. Angkanya ada di tabel.', 'end_turn', 300, 40)
             : ($this->jawab)($isi);
     }
 
-    public function putaran(string $sistem, array $pesan, array $alat): PutaranAi
+    public function putaran(string $sistem, array $pesan, array $alat, ?int $maksToken = null): PutaranAi
     {
-        $this->putaranDipanggil[] = ['sistem' => $sistem, 'pesan' => $pesan, 'alat' => $alat];
+        $this->putaranDipanggil[] = ['sistem' => $sistem, 'pesan' => $pesan, 'alat' => $alat, 'maks_token' => $maksToken];
 
         return $this->putar === null
             ? self::teks('Data masih kurang untuk menjawab itu.')
