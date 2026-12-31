@@ -29,9 +29,9 @@ class PemeriksaRencana
 
     /**
      * @param  list<string>  $tanggalKosong
-     * @param  array<int, string>  $ide  id => judul, hanya yang dikirim ke model
-     * @return list<array{tanggal: string, judul: string, ide_id: int|null, asal: string, alasan: string|null}>|null
-     *                                                                                                               null = jawaban rusak atau tidak ada butir yang sah
+     * @param  array<string, string>  $ide  uuid => judul, hanya yang dikirim ke model
+     * @return list<array{tanggal: string, judul: string, ide_id: string|null, asal: string, alasan: string|null}>|null
+     *                                                                                                                  null = jawaban rusak atau tidak ada butir yang sah
      */
     public function periksa(string $teks, array $tanggalKosong, array $ide, int $jumlah): ?array
     {
@@ -79,8 +79,8 @@ class PemeriksaRencana
     /**
      * @param  array<mixed>  $butir
      * @param  list<string>  $tanggalKosong
-     * @param  array<int, string>  $ide
-     * @return array{tanggal: string, judul: string, ide_id: int|null, asal: string, alasan: string|null}|null
+     * @param  array<string, string>  $ide
+     * @return array{tanggal: string, judul: string, ide_id: string|null, asal: string, alasan: string|null}|null
      */
     private function butir(array $butir, array $tanggalKosong, array $ide): ?array
     {
@@ -89,7 +89,7 @@ class PemeriksaRencana
         $alasan = $butir['alasan'] ?? null;
 
         if (! is_string($tanggal) || ! in_array($tanggal, $tanggalKosong, true)
-            || ($id !== null && (! is_int($id) || ! isset($ide[$id])))
+            || ($id !== null && (! is_string($id) || ! isset($ide[$id])))
             || ($alasan !== null && ! is_string($alasan))) {
             return null;
         }
