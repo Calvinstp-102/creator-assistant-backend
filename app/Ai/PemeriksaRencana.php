@@ -15,7 +15,7 @@ class PemeriksaRencana
     private const TAUTAN_MARKUP = '/https?:|www\.|\]\s*\(|!\[|<|[\p{L}\p{N}-]\.(?:\p{L}{2,}|xn--)|\*\*|__|`|^\s*#/iu';
 
     /** Model tidak punya data penonton; melengkapi daftar kata PemeriksaChat. */
-    private const KLAIM = '/\btren(?:d\w*|nya)?\b|viral|popul[ea]r|ramai|diminati|peminat|dicari|pencarian|disukai|laris|performa|algoritm|engagement'
+    private const KLAIM = '/\btren(?:d\w*|nya)?\b|viral|popul[ea]r|ramai|diminati|peminat|dicari|ditanyakan|pencarian|disukai|laris|performa|algoritm|engagement'
         .'|penonton|ditonton|tontonan|nonton|audiens|pemirsa|pengunjung|pengikut|subscriber|pelanggan|\bviews?\b|\bklik|jangkauan|terbukti'
         .'|\bhits?\b|booming|\bfyp|gemar|favorit|minat|retensi|\blikes?\b|komentar|dongkrak|meningkatkan|banyak[\s-]+orang/iu';
 
