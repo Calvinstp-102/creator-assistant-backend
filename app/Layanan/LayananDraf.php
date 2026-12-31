@@ -33,8 +33,9 @@ class LayananDraf
 
     private const KERANGKA = 'Anda menyusun kerangka rekaman video untuk kreator YouTube Indonesia. '.self::ATURAN
         .'{"pembuka":"...","bagian":[{"judul":"...","poin":["..."]}],"penutup":"...","daftar":["..."]}. '
-        .'bagian berisi 1 sampai 8 butir, tiap poin paling banyak 8. daftar paling banyak 20: bila ada_tamu true isinya '
-        .'pertanyaan untuk tamu, selain itu poin bahasan. Bila nama tamu tidak ada di bahan, sebut "tamu" saja.';
+        .'bagian berisi 1 sampai 8 butir, tiap poin paling banyak 8. Bila ada_tamu true, daftar berisi paling banyak 20 '
+        .'pertanyaan untuk tamu; bila false, daftar harus [] karena poin bahasan sudah ada di bagian. '
+        .'Bila nama tamu tidak ada di bahan, sebut "tamu" saja.';
 
     private const PAKET = 'Anda menyiapkan paket terbit sebuah episode yang sudah direkam. '.self::ATURAN
         .'{"judul":["...","...","..."],"deskripsi":"...","catatan_episode":"...",'
@@ -95,6 +96,11 @@ class LayananDraf
 
         if ($hasil === null) {
             throw new GalatDraf('draf_gagal');
+        }
+
+        // Tanpa tamu, daftar hanya mengulang poin di bagian.
+        if ($jenis === DrafEpisode::KERANGKA && ! $bahan['ada_tamu']) {
+            $hasil['daftar'] = [];
         }
 
         $this->simpan($item->id, $jenis, [
