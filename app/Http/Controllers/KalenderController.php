@@ -8,6 +8,7 @@ use App\Layanan\LayananTarget;
 use App\Models\KalenderItem;
 use App\Models\Notifikasi;
 use App\Models\Pengaturan;
+use App\Models\TahapPersiapan;
 use App\Models\User;
 use App\Models\Video;
 use Carbon\CarbonImmutable;
@@ -60,13 +61,18 @@ class KalenderController extends Controller
         );
         $awal = CarbonImmutable::parse($isian['bulan'].'-01');
 
-        $items = KalenderItem::whereRaw(
+        $items = KalenderItem::with('tahap')->whereRaw(
             'coalesce(terbit_pada, jadwal_pada) between ? and ?',
             [$awal->toDateString(), $awal->endOfMonth()->toDateString()],
         )->orderByRaw('coalesce(terbit_pada, jadwal_pada)')->orderBy('id')->limit(self::MAKS_BULAN + 1)->get();
 
         return $this->sukses([
-            'items' => $items->take(self::MAKS_BULAN)->map(fn (KalenderItem $k) => $k->ringkas()),
+            'items' => $items->take(self::MAKS_BULAN)->map(fn (KalenderItem $k) => $k->ringkas() + [
+                'tahap' => $k->tahap
+                    ->sortBy(fn (TahapPersiapan $t) => array_search($t->tahap, TahapPersiapan::URUTAN, true))
+                    ->map(fn (TahapPersiapan $t) => $t->ringkasJadwal())
+                    ->values(),
+            ]),
             'terpotong' => $items->count() > self::MAKS_BULAN,
             'momen' => Pengaturan::aktif()->ingatkan_momen ? LayananMomen::bulan($isian['bulan']) : [],
             'target' => $this->target->berjalan(CarbonImmutable::parse($this->hariIni($request))),
