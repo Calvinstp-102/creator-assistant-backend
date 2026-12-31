@@ -27,7 +27,8 @@ class KalenderPengingatTest extends TestCase
 
         // 31 Desember 03.00 di Jakarta.
         $this->travelTo(CarbonImmutable::parse('2026-12-30 20:00:00', 'UTC'));
-        config(['laporan.pengiriman_aktif' => true]);
+        // Momen diuji di IrisanEnamBTest; tanggal tiruan di sini sehari sebelum Tahun Baru.
+        config(['laporan.pengiriman_aktif' => true, 'momen.daftar' => []]);
         Mail::fake();
     }
 
@@ -108,16 +109,28 @@ class KalenderPengingatTest extends TestCase
     public function test_pengaturan_bawaan_simpan_dan_terpisah(): void
     {
         [$a, $b] = [User::factory()->create(), User::factory()->create()];
-        $bawaan = ['hari_tanpa_upload' => 14, 'email_laporan' => true, 'email_pengingat' => true, 'email_kanal_terputus' => true];
-        $baru = ['hari_tanpa_upload' => 3, 'email_laporan' => false, 'email_pengingat' => true, 'email_kanal_terputus' => false];
+        $bawaan = [
+            'hari_tanpa_upload' => 14, 'email_laporan' => true, 'email_pengingat' => true, 'email_kanal_terputus' => true,
+            'target_jumlah' => null, 'target_periode' => 'minggu', 'ingatkan_momen' => true,
+        ];
+        $baru = [
+            'hari_tanpa_upload' => 3, 'email_laporan' => false, 'email_pengingat' => true, 'email_kanal_terputus' => false,
+            'target_jumlah' => 2, 'target_periode' => 'bulan', 'ingatkan_momen' => false,
+        ];
 
         $this->actingAs($a)->getJson('/api/pengaturan')->assertJsonPath('data', $bawaan);
         $this->putJson('/api/pengaturan', $baru)->assertOk()->assertJsonPath('data', $baru);
         $this->putJson('/api/pengaturan', $baru)->assertOk();
 
-        foreach ([['hari_tanpa_upload' => 0], ['hari_tanpa_upload' => 366], ['email_laporan' => 'ya']] as $salah) {
+        foreach ([
+            ['hari_tanpa_upload' => 0], ['hari_tanpa_upload' => 366], ['email_laporan' => 'ya'],
+            ['target_jumlah' => 0], ['target_jumlah' => 32], ['target_jumlah' => 'dua'],
+            ['target_periode' => 'tahun'], ['target_periode' => null], ['ingatkan_momen' => null],
+        ] as $salah) {
             $this->putJson('/api/pengaturan', $salah + $baru)->assertUnprocessable();
         }
+        $this->putJson('/api/pengaturan', array_diff_key($baru, ['target_jumlah' => 0]))->assertUnprocessable();
+        $this->putJson('/api/pengaturan', ['target_jumlah' => null] + $baru)->assertOk()->assertJsonPath('data.target_jumlah', null);
 
         $this->putJson('/api/pengaturan', ['hari_tanpa_upload' => 5])->assertUnprocessable();
         $this->actingAs($b)->getJson('/api/pengaturan')->assertJsonPath('data', $bawaan);
