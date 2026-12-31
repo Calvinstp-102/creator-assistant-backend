@@ -24,6 +24,23 @@ return [
     'batas_global' => 20_000_000,
     'batas_pengguna' => 2_000_000,
 
+    // Draf episode: transkrip panjang dan hasil banyak bidang, thinking ikut memakan token.
+    'draf' => [
+        'maks_token' => 8000,
+        'batas_waktu' => 150,
+        // Batas atas huruf per bidang (bukan target panjang); lewat batas ditandai, tidak dipotong.
+        'batas' => [
+            'judul' => 100,
+            'deskripsi' => 5000,
+            'catatan_episode' => 5000,
+            'instagram' => 2200,
+            'tiktok' => 2200,
+            'threads' => 500,
+            'x' => 280,
+            'whatsapp' => 700,
+        ],
+    ],
+
     'chat' => [
         // Jumlah pesan per pengguna menurut zona waktunya.
         'kuota_harian' => 30,
