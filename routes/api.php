@@ -36,6 +36,7 @@ Route::middleware('sesi')->group(function (): void {
         Route::post('/logout', [SesiController::class, 'keluar']);
         Route::get('/saya', [SesiController::class, 'saya']);
         Route::delete('/akun', [AkunController::class, 'hapus'])->middleware('throttle:hapus-akun');
+        Route::put('/sandi', [AkunController::class, 'gantiSandi'])->middleware('throttle:sandi');
         Route::get('/kanal', [KanalController::class, 'daftar']);
         Route::get('/kanal/{id}/ringkasan', [DataKanalController::class, 'ringkasan'])->where('id', '[0-9]{1,18}');
         Route::get('/kanal/{id}/video', [DataKanalController::class, 'video'])->where('id', '[0-9]{1,18}');
@@ -48,6 +49,7 @@ Route::middleware('sesi')->group(function (): void {
         Route::get('/kalender', [KalenderController::class, 'daftar']);
         Route::post('/kalender', [KalenderController::class, 'buat']);
         Route::get('/kalender/bulan', [KalenderController::class, 'bulan']);
+        Route::get('/kalender/tertunggak', [KalenderController::class, 'tertunggak']);
         Route::patch('/kalender/{id}', [KalenderController::class, 'ubah'])->where('id', '[0-9]{1,18}');
         Route::delete('/kalender/{id}', [KalenderController::class, 'hapus'])->where('id', '[0-9]{1,18}');
         Route::get('/kalender/{id}/tahap', [EpisodeController::class, 'tahap'])->where('id', '[0-9]{1,18}');
