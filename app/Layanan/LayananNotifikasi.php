@@ -15,7 +15,7 @@ class LayananNotifikasi
     /**
      * true hanya bila notifikasi dengan kunci ini baru dibuat.
      *
-     * @param  array<string, int|string>  $data
+     * @param  array<string, int|string|bool>  $data
      */
     public function buat(string $jenis, string $kunci, array $data, ?int $kanalId = null): bool
     {
