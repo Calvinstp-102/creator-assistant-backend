@@ -8,6 +8,8 @@ return [
     'effort' => 'low',
     // Thinking ikut dihitung dalam batas ini.
     'maks_token' => 2000,
+    // Usul rencana memuat sampai 7 butir ditambah thinking.
+    'maks_token_rencana' => 4000,
     'batas_waktu' => 60,
     // 0: satu pesanan biaya = satu permintaan, dan sebab gagalnya tidak tercampur antar percobaan.
     'percobaan_ulang' => 0,
