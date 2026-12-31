@@ -6,6 +6,7 @@ use App\Models\Notifikasi;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
 
 class NotifikasiController extends Controller
@@ -24,7 +25,7 @@ class NotifikasiController extends Controller
             ->map(fn (Notifikasi $n) => [
                 'id' => $n->id,
                 'jenis' => $n->jenis,
-                'data' => $n->data,
+                'data' => Arr::except($n->data, 'email_tertunda'),
                 'dibaca_pada' => $n->dibaca_pada?->toIso8601String(),
                 'dibuat_pada' => $n->dibuat_pada->toIso8601String(),
             ]);
