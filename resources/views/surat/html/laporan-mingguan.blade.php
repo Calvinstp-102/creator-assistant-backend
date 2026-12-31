@@ -12,7 +12,11 @@
 @endphp
 <p style="margin:0 0 18px;">Laporan minggu {{ $tanggal($minggu) }} sampai {{ $tanggal($sampai) }} (data YouTube, waktu Pasifik).</p>
 
-<div style="margin:0 0 18px;padding:16px;background-color:#DFE3D7;">{!! nl2br(e($narasi)) !!}</div>
+<div style="margin:0 0 18px;padding:16px;background-color:#DFE3D7;">{!! nl2br(e($narasi)) !!}
+@if ($dariAi)
+<div style="margin-top:10px;font-size:12px;color:#4E5349;">Tulisan AI ini bukan dari YouTube.</div>
+@endif
+</div>
 
 <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px;border-collapse:collapse;font-size:15px;">
 <tr>
@@ -38,5 +42,6 @@
 @endforelse
 </ul>
 
+@include('surat.html.asal-youtube')
 @include('surat.html.tombol', ['alamat' => config('services.frontend.url').'/kanal?tab=laporan', 'label' => 'Buka laporan'])
 @endsection
