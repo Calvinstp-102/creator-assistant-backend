@@ -16,7 +16,7 @@ use Illuminate\Support\Carbon;
  */
 class Notifikasi extends Model
 {
-    use MilikPengguna;
+    use BerUuid, MilikPengguna;
 
     public const LAPORAN_SIAP = 'laporan_siap';
 
