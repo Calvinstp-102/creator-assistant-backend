@@ -50,6 +50,7 @@ Route::middleware('sesi')->group(function (): void {
         Route::post('/kalender', [KalenderController::class, 'buat']);
         Route::get('/kalender/bulan', [KalenderController::class, 'bulan']);
         Route::get('/kalender/tertunggak', [KalenderController::class, 'tertunggak']);
+        Route::get('/kalender/{id}', [KalenderController::class, 'tampil'])->where('id', '[0-9]{1,18}');
         Route::patch('/kalender/{id}', [KalenderController::class, 'ubah'])->where('id', '[0-9]{1,18}');
         Route::delete('/kalender/{id}', [KalenderController::class, 'hapus'])->where('id', '[0-9]{1,18}');
         Route::get('/kalender/{id}/tahap', [EpisodeController::class, 'tahap'])->where('id', '[0-9]{1,18}');
