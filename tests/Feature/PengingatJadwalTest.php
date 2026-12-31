@@ -203,6 +203,38 @@ class PengingatJadwalTest extends TestCase
         $this->actingAs($b)->getJson('/api/kalender/bulan?bulan=2027-01')->assertJsonPath('data.items.*.judul', ['punya B']);
     }
 
+    public function test_bulan_memuat_tahap_terurut_milik_sendiri_tanpa_n_plus_1(): void
+    {
+        [$a, $b] = [$this->pengguna(), $this->pengguna()];
+        $siap = $this->item($a, 'siap', '2027-01-10');
+        $kedua = $this->item($a, 'kedua', '2027-01-11');
+        $this->item($a, 'belum', '2027-01-12');
+        $punyaB = $this->item($b, 'punya B', '2027-01-10');
+        // Disisipkan terbalik dari urutan tampil.
+        $this->tahap($a, $siap, 'edit', '2027-01-07');
+        $this->tahap($a, $siap, 'riset', '2027-01-03', '2026-12-30 10:00:00+00');
+        $this->tahap($a, $kedua, 'rekam', '2027-01-06');
+        $this->tahap($b, $punyaB, 'unggah', '2027-01-09');
+
+        $this->actingAs($a);
+        DB::enableQueryLog();
+        $jawab = $this->getJson('/api/kalender/bulan?bulan=2027-01')->assertOk();
+        $kueri = array_filter(DB::getQueryLog(), fn (array $k): bool => str_contains($k['query'], 'tahap_persiapan'));
+        DB::disableQueryLog();
+
+        $this->assertCount(1, $kueri);
+        $jawab->assertJsonPath('data.items.0.tahap', [
+            ['tahap' => 'riset', 'tenggat' => '2027-01-03', 'selesai_pada' => '2026-12-30T10:00:00+00:00'],
+            ['tahap' => 'edit', 'tenggat' => '2027-01-07', 'selesai_pada' => null],
+        ])
+            ->assertJsonPath('data.items.1.tahap.*.tahap', ['rekam'])
+            ->assertJsonPath('data.items.2.tahap', []);
+
+        $this->actingAs($b)->getJson('/api/kalender/bulan?bulan=2027-01')
+            ->assertJsonCount(1, 'data.items')
+            ->assertJsonPath('data.items.0.tahap.*.tahap', ['unggah']);
+    }
+
     public function test_judul_berbaris_baru_tidak_membuat_baris_di_email(): void
     {
         $a = $this->pengguna();
@@ -244,6 +276,14 @@ class PengingatJadwalTest extends TestCase
     private function item(User $user, string $judul, ?string $tanggal, string $status = 'dijadwalkan'): int
     {
         return DB::table('kalender_item')->insertGetId(['user_id' => $user->id, 'judul' => $judul, 'jadwal_pada' => $tanggal, 'status' => $status]);
+    }
+
+    private function tahap(User $user, int $item, string $tahap, string $tenggat, ?string $selesai = null): void
+    {
+        DB::table('tahap_persiapan')->insert([
+            'user_id' => $user->id, 'kalender_item_id' => $item, 'tahap' => $tahap,
+            'tenggat' => $tenggat, 'selesai_pada' => $selesai, 'daftar_periksa' => '[]',
+        ]);
     }
 
     /** @return list<int> sisa_hari semua notifikasi jadwal milik pengguna, terurut */
