@@ -22,7 +22,7 @@ use Illuminate\Support\Carbon;
  */
 class LaporanMingguan extends Model
 {
-    use MilikPengguna;
+    use BerUuid, MilikPengguna;
 
     public $timestamps = false;
 
