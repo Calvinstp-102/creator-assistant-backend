@@ -20,13 +20,24 @@ class IdeController extends Controller
 
     public function daftar(Request $request): JsonResponse
     {
-        $halaman = (int) ($request->validate(
-            ['halaman' => ['sometimes', 'integer', 'min:1', 'max:1000000']],
-            ['halaman.*' => 'Halaman tidak valid.'],
-        )['halaman'] ?? 1);
+        $isian = $request->validate(
+            [
+                'halaman' => ['sometimes', 'integer', 'min:1', 'max:1000000'],
+                'status' => ['sometimes', 'required', 'string', Rule::in(['aktif', 'arsip'])],
+            ],
+            ['halaman.*' => 'Halaman tidak valid.', 'status.*' => 'Status tidak dikenal.'],
+        );
+        $halaman = (int) ($isian['halaman'] ?? 1);
+        $saring = $isian['status'] ?? null;
 
-        $total = Ide::count();
-        $items = Ide::orderByRaw('case when status = ? then 0 else 1 end', [Ide::AKTIF])
+        // Saringan arsip mencakup semua yang tidak aktif, termasuk yang sudah dipakai.
+        $semua = Ide::count();
+        $aktif = Ide::where('status', Ide::AKTIF)->count();
+        $jumlah = ['aktif' => $aktif, 'arsip' => $semua - $aktif];
+        $total = $saring === null ? $semua : $jumlah[$saring];
+
+        $items = Ide::when($saring !== null, fn ($k) => $k->where('status', $saring === 'aktif' ? '=' : '!=', Ide::AKTIF))
+            ->orderByRaw('case when status = ? then 0 else 1 end', [Ide::AKTIF])
             ->orderByDesc('disentuh_pada')->orderByDesc('id')
             ->forPage($halaman, self::PER_HALAMAN)->get()
             ->map(fn (Ide $i) => $i->ringkas());
@@ -36,7 +47,8 @@ class IdeController extends Controller
             'halaman' => $halaman,
             'total_halaman' => (int) ceil($total / self::PER_HALAMAN),
             'total' => $total,
-        ], kecukupan: $total === 0 ? 'kosong' : 'cukup');
+            'jumlah' => $jumlah,
+        ], kecukupan: $semua === 0 ? 'kosong' : 'cukup');
     }
 
     public function buat(Request $request): JsonResponse
