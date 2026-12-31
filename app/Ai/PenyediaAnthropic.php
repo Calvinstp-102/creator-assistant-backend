@@ -25,23 +25,23 @@ class PenyediaAnthropic implements PenyediaAi
         return (string) config('ai.kunci') !== '';
     }
 
-    public function hasilkan(string $sistem, string $isi): JawabanAi
+    public function hasilkan(string $sistem, string $isi, ?int $maksToken = null): JawabanAi
     {
-        return $this->kirim($sistem, [['role' => 'user', 'content' => $isi]], [])->jawaban;
+        return $this->kirim($sistem, [['role' => 'user', 'content' => $isi]], [], $maksToken)->jawaban;
     }
 
     /** Chat: diulang sekali hanya bila permintaan pasti belum terkirim, jadi tidak tertagih dua kali. */
-    public function putaran(string $sistem, array $pesan, array $alat): PutaranAi
+    public function putaran(string $sistem, array $pesan, array $alat, ?int $maksToken = null): PutaranAi
     {
         // try-catch: percobaan ulang; narasi laporan (hasilkan) tidak lewat sini.
         try {
-            return $this->kirim($sistem, $pesan, $alat);
+            return $this->kirim($sistem, $pesan, $alat, $maksToken);
         } catch (GalatAi $e) {
             if (! $e->belumTerkirim) {
                 throw $e;
             }
 
-            return $this->kirim($sistem, $pesan, $alat);
+            return $this->kirim($sistem, $pesan, $alat, $maksToken);
         }
     }
 
@@ -49,7 +49,7 @@ class PenyediaAnthropic implements PenyediaAi
      * @param  list<array<string, mixed>>  $pesan
      * @param  list<array<string, mixed>>  $alat
      */
-    private function kirim(string $sistem, array $pesan, array $alat): PutaranAi
+    private function kirim(string $sistem, array $pesan, array $alat, ?int $maksToken): PutaranAi
     {
         // try-catch: galat diringkas jadi "mungkin tertagih atau tidak" untuk pembukuan biaya.
         try {
@@ -65,7 +65,7 @@ class PenyediaAnthropic implements PenyediaAi
             );
 
             $balasan = $klien->messages->create(
-                maxTokens: (int) config('ai.maks_token'),
+                maxTokens: $maksToken ?? (int) config('ai.maks_token'),
                 messages: array_map(
                     fn (array $p) => $p['role'] === 'assistant' ? AssistantMessageParam::fromArray($p) : UserMessageParam::fromArray($p),
                     $pesan,
