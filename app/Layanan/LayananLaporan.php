@@ -246,6 +246,8 @@ class LayananLaporan
             LaporanMingguan::urutAngka($laporan->angka['minggu_lalu']),
             array_values($judul),
             $laporan->narasi ?? self::NARASI_BAKU,
+            // Narasi yang sudah dikosongkan diganti kalimat baku, bukan tulisan AI.
+            $laporan->narasi !== null && $laporan->narasi_dari_ai,
         );
 
         // Dibentuk sebelum klaim: salah konfigurasi tidak boleh meninggalkan klaim.
