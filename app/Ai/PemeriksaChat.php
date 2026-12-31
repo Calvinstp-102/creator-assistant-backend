@@ -105,6 +105,17 @@ class PemeriksaChat
     }
 
     /**
+     * Semua angka yang disebut teks, digit maupun kata. Dipakai juga PemeriksaDraf.
+     *
+     * @param  list<string>  $tanpaBilangan  diisi kata pengali yang tidak didahului bilangan
+     * @return list<string>
+     */
+    public function angkaDisebut(string $teks, array &$tanpaBilangan = []): array
+    {
+        return $this->klaim($teks, $tanpaBilangan);
+    }
+
+    /**
      * Judul hanya dikecualikan bila diapit tanda kutip: tanpa kutip, isinya tidak bisa dibedakan dari klaim.
      *
      * @param  array<string>  $judul
