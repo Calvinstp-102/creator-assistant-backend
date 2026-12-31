@@ -89,9 +89,9 @@ class DrafTest extends TestCase
 
     public function test_tanpa_sesi_ditolak(): void
     {
-        $this->getJson('/api/kalender/1/draf')->assertStatus(401);
-        $this->postJson('/api/kalender/1/draf/paket')->assertStatus(401);
-        $this->putJson('/api/kalender/1/draf/paket')->assertStatus(401);
+        $this->getJson('/api/kalender/01a00000-0000-7000-8000-000000000000/draf')->assertStatus(401);
+        $this->postJson('/api/kalender/01a00000-0000-7000-8000-000000000000/draf/paket')->assertStatus(401);
+        $this->putJson('/api/kalender/01a00000-0000-7000-8000-000000000000/draf/paket')->assertStatus(401);
     }
 
     public function test_keadaan_awal(): void
@@ -99,7 +99,7 @@ class DrafTest extends TestCase
         $user = $this->user();
         $id = $this->episode($user);
 
-        $this->actingAs($user)->getJson("/api/kalender/{$id}/draf")->assertOk()
+        $this->actingAs($user)->getJson("/api/kalender/{$this->uuid('kalender_item', $id)}/draf")->assertOk()
             ->assertJsonPath('data.kerangka', null)
             ->assertJsonPath('data.paket', null)
             ->assertJsonPath('data.tersedia', true)
@@ -108,8 +108,8 @@ class DrafTest extends TestCase
             ->assertJsonPath('data.kuota.harian', ['terpakai' => 0, 'batas' => 30])
             ->assertJsonPath('meta.kecukupan', 'kosong');
 
-        $this->getJson("/api/kalender/{$id}/draf/paket")->assertStatus(405);
-        $this->postJson("/api/kalender/{$id}/draf/lain")->assertStatus(404);
+        $this->getJson("/api/kalender/{$this->uuid('kalender_item', $id)}/draf/paket")->assertStatus(405);
+        $this->postJson("/api/kalender/{$this->uuid('kalender_item', $id)}/draf/lain")->assertStatus(404);
     }
 
     public function test_membuat_kerangka_dan_paket(): void
@@ -119,7 +119,7 @@ class DrafTest extends TestCase
         $this->actingAs($user);
         $this->jawab(self::kerangka());
 
-        $this->postJson("/api/kalender/{$id}/draf/kerangka", $this->isianKerangka())->assertStatus(201)
+        $this->postJson("/api/kalender/{$this->uuid('kalender_item', $id)}/draf/kerangka", $this->isianKerangka())->assertStatus(201)
             ->assertJsonPath('data.kerangka.bahan', ['ada_tamu' => true, 'topik' => 'Sambal matah yang tidak langu', 'tamu' => 'Bu Sari'])
             ->assertJsonPath('data.kerangka.isi', self::kerangka())
             ->assertJsonPath('data.kerangka.angka_dicek', [])
@@ -127,7 +127,7 @@ class DrafTest extends TestCase
             ->assertJsonPath('data.kuota.harian.terpakai', 1);
 
         $this->jawab(self::paket());
-        $this->postJson("/api/kalender/{$id}/draf/paket", ['catatan' => self::CATATAN])->assertStatus(201)
+        $this->postJson("/api/kalender/{$this->uuid('kalender_item', $id)}/draf/paket", ['catatan' => self::CATATAN])->assertStatus(201)
             ->assertJsonPath('data.paket.bahan', ['catatan' => self::CATATAN, 'ada_transkrip' => false])
             ->assertJsonPath('data.paket.isi', self::paket())
             ->assertJsonPath('data.kerangka.isi.pembuka', 'Halo semuanya.')
@@ -146,7 +146,7 @@ class DrafTest extends TestCase
 
         // Buat ulang menimpa, bukan menambah.
         $this->jawab(self::kerangka('Pembuka baru.'));
-        $this->postJson("/api/kalender/{$id}/draf/kerangka", ['ada_tamu' => false, 'topik' => 'Sambal matah lagi', 'tamu' => 'diabaikan'])
+        $this->postJson("/api/kalender/{$this->uuid('kalender_item', $id)}/draf/kerangka", ['ada_tamu' => false, 'topik' => 'Sambal matah lagi', 'tamu' => 'diabaikan'])
             ->assertStatus(201)
             ->assertJsonPath('data.kerangka.isi.pembuka', 'Pembuka baru.')
             ->assertJsonPath('data.kerangka.bahan.tamu', null);
@@ -158,15 +158,15 @@ class DrafTest extends TestCase
         $pemilik = $this->user();
         $id = $this->episode($pemilik);
         $this->jawab(self::kerangka());
-        $this->actingAs($pemilik)->postJson("/api/kalender/{$id}/draf/kerangka", $this->isianKerangka())->assertStatus(201);
+        $this->actingAs($pemilik)->postJson("/api/kalender/{$this->uuid('kalender_item', $id)}/draf/kerangka", $this->isianKerangka())->assertStatus(201);
 
         $this->actingAs($this->user());
-        $this->getJson("/api/kalender/{$id}/draf")->assertStatus(404);
-        $this->postJson("/api/kalender/{$id}/draf/kerangka", $this->isianKerangka())->assertStatus(404);
-        $this->putJson("/api/kalender/{$id}/draf/kerangka", ['isi' => self::kerangka('Dibajak.')])->assertStatus(404);
+        $this->getJson("/api/kalender/{$this->uuid('kalender_item', $id)}/draf")->assertStatus(404);
+        $this->postJson("/api/kalender/{$this->uuid('kalender_item', $id)}/draf/kerangka", $this->isianKerangka())->assertStatus(404);
+        $this->putJson("/api/kalender/{$this->uuid('kalender_item', $id)}/draf/kerangka", ['isi' => self::kerangka('Dibajak.')])->assertStatus(404);
 
         $this->assertCount(1, $this->ai()->panggilan);
-        $this->actingAs($pemilik)->getJson("/api/kalender/{$id}/draf")->assertJsonPath('data.kerangka.isi.pembuka', 'Halo semuanya.');
+        $this->actingAs($pemilik)->getJson("/api/kalender/{$this->uuid('kalender_item', $id)}/draf")->assertJsonPath('data.kerangka.isi.pembuka', 'Halo semuanya.');
     }
 
     /** @return array<string, array{string, array<string, mixed>, string}> */
@@ -193,7 +193,7 @@ class DrafTest extends TestCase
         $user = $this->user();
         $id = $this->episode($user);
 
-        $this->actingAs($user)->postJson("/api/kalender/{$id}/draf/{$jenis}", $isian)->assertStatus(422)->assertJsonPath('kode', $kode);
+        $this->actingAs($user)->postJson("/api/kalender/{$this->uuid('kalender_item', $id)}/draf/{$jenis}", $isian)->assertStatus(422)->assertJsonPath('kode', $kode);
 
         $this->assertCount(0, $this->ai()->panggilan);
         $this->assertDatabaseCount('pemakaian_ai', 0);
@@ -207,7 +207,7 @@ class DrafTest extends TestCase
 
         // Tepat di batas byte.
         $transkrip = str_pad(self::RAHASIA.' ', 90000, 'a');
-        $this->actingAs($user)->postJson("/api/kalender/{$id}/draf/paket", ['transkrip' => $transkrip])->assertStatus(201)
+        $this->actingAs($user)->postJson("/api/kalender/{$this->uuid('kalender_item', $id)}/draf/paket", ['transkrip' => $transkrip])->assertStatus(201)
             ->assertJsonPath('data.paket.bahan', ['catatan' => null, 'ada_transkrip' => true]);
 
         $this->assertStringContainsString(self::RAHASIA, $this->ai()->panggilan[0]['isi']);
@@ -225,7 +225,7 @@ class DrafTest extends TestCase
         $user = $this->user();
         $id = $this->episode($user);
         $this->actingAs($user);
-        $kirim = fn () => $this->postJson("/api/kalender/{$id}/draf/paket", ['transkrip' => self::RAHASIA]);
+        $kirim = fn () => $this->postJson("/api/kalender/{$this->uuid('kalender_item', $id)}/draf/paket", ['transkrip' => self::RAHASIA]);
 
         try {
             // Galat HTTP penyedia yang memantulkan isi permintaan. Penyedia asli dipanggil lewat tiruan:
@@ -267,16 +267,16 @@ class DrafTest extends TestCase
         $this->jawab(self::kerangka());
         $this->actingAs($user);
 
-        $this->postJson("/api/kalender/{$id}/draf/kerangka", $this->isianKerangka())->assertStatus(201)
+        $this->postJson("/api/kalender/{$this->uuid('kalender_item', $id)}/draf/kerangka", $this->isianKerangka())->assertStatus(201)
             ->assertJsonPath('data.tersedia', false);
-        $this->postJson("/api/kalender/{$id}/draf/kerangka", $this->isianKerangka())->assertStatus(429)->assertJsonPath('kode', 'kuota_habis');
+        $this->postJson("/api/kalender/{$this->uuid('kalender_item', $id)}/draf/kerangka", $this->isianKerangka())->assertStatus(429)->assertJsonPath('kode', 'kuota_habis');
         $this->assertCount(1, $this->ai()->panggilan);
         $this->getJson('/api/kuota')->assertJsonPath('data.harian.terpakai', 2);
 
         // Pengguna lain tidak terpengaruh.
         $lain = $this->user();
         $idLain = $this->episode($lain);
-        $this->actingAs($lain)->postJson("/api/kalender/{$idLain}/draf/kerangka", $this->isianKerangka())->assertStatus(201);
+        $this->actingAs($lain)->postJson("/api/kalender/{$this->uuid('kalender_item', $idLain)}/draf/kerangka", $this->isianKerangka())->assertStatus(201);
 
         // Draf juga memakan jatah chat.
         $this->expectException(KuotaHabis::class);
@@ -290,7 +290,7 @@ class DrafTest extends TestCase
         $user = $this->user();
         $id = $this->episode($user);
 
-        $this->actingAs($user)->postJson("/api/kalender/{$id}/draf/kerangka", $this->isianKerangka())
+        $this->actingAs($user)->postJson("/api/kalender/{$this->uuid('kalender_item', $id)}/draf/kerangka", $this->isianKerangka())
             ->assertStatus(503)->assertJsonPath('kode', 'batas_biaya');
 
         $this->assertCount(0, $this->ai()->panggilan);
@@ -302,11 +302,11 @@ class DrafTest extends TestCase
         $user = $this->user();
         $id = $this->episode($user);
         $this->actingAs($user);
-        $kirim = fn () => $this->postJson("/api/kalender/{$id}/draf/kerangka", $this->isianKerangka());
+        $kirim = fn () => $this->postJson("/api/kalender/{$this->uuid('kalender_item', $id)}/draf/kerangka", $this->isianKerangka());
 
         $this->ai()->siap = false;
         $kirim()->assertStatus(503)->assertJsonPath('kode', 'ai_tidak_tersedia');
-        $this->getJson("/api/kalender/{$id}/draf")->assertJsonPath('data.tersedia', false);
+        $this->getJson("/api/kalender/{$this->uuid('kalender_item', $id)}/draf")->assertJsonPath('data.tersedia', false);
         $this->assertDatabaseCount('pemakaian_ai', 0);
 
         $this->ai()->siap = true;
@@ -347,12 +347,12 @@ class DrafTest extends TestCase
         $id = $this->episode($user);
         $this->actingAs($user);
         $this->jawab(self::paket('Draf lama.'));
-        $this->postJson("/api/kalender/{$id}/draf/paket", ['catatan' => self::CATATAN])->assertStatus(201);
+        $this->postJson("/api/kalender/{$this->uuid('kalender_item', $id)}/draf/paket", ['catatan' => self::CATATAN])->assertStatus(201);
 
         $this->jawab($teks, $stop);
-        $this->postJson("/api/kalender/{$id}/draf/paket", ['catatan' => self::CATATAN])->assertStatus(503)->assertJsonPath('kode', 'draf_gagal');
+        $this->postJson("/api/kalender/{$this->uuid('kalender_item', $id)}/draf/paket", ['catatan' => self::CATATAN])->assertStatus(503)->assertJsonPath('kode', 'draf_gagal');
 
-        $this->getJson("/api/kalender/{$id}/draf")->assertJsonPath('data.paket.isi.deskripsi', 'Draf lama.')
+        $this->getJson("/api/kalender/{$this->uuid('kalender_item', $id)}/draf")->assertJsonPath('data.paket.isi.deskripsi', 'Draf lama.')
             ->assertJsonPath('data.kuota.harian.terpakai', 2);
     }
 
@@ -417,7 +417,7 @@ class DrafTest extends TestCase
         $id = $this->episode($user);
         $this->actingAs($user);
         $this->jawab(self::paket());
-        $this->postJson("/api/kalender/{$id}/draf/paket", ['catatan' => self::CATATAN])->assertStatus(201);
+        $this->postJson("/api/kalender/{$this->uuid('kalender_item', $id)}/draf/paket", ['catatan' => self::CATATAN])->assertStatus(201);
 
         $tanpaX = self::paket();
         unset($tanpaX['caption']['x']);
@@ -429,11 +429,11 @@ class DrafTest extends TestCase
             'isi.deskripsi' => $tanpaDeskripsi,
             'isi.judul' => ['judul' => ['a', 'b', 'c', 'd']] + self::paket(),
         ] as $bidang => $isi) {
-            $jawaban = $this->putJson("/api/kalender/{$id}/draf/paket", ['isi' => $isi])->assertStatus(422);
+            $jawaban = $this->putJson("/api/kalender/{$this->uuid('kalender_item', $id)}/draf/paket", ['isi' => $isi])->assertStatus(422);
             $this->assertStringContainsString($bidang, (string) $jawaban->json('pesan'));
         }
 
-        $this->getJson("/api/kalender/{$id}/draf")->assertJsonPath('data.paket.isi', self::paket());
+        $this->getJson("/api/kalender/{$this->uuid('kalender_item', $id)}/draf")->assertJsonPath('data.paket.isi', self::paket());
     }
 
     public function test_bahan_yang_membengkak_sesudah_encode_ditolak(): void
@@ -442,7 +442,7 @@ class DrafTest extends TestCase
         $id = $this->episode($user);
 
         // 80.000 byte, tetapi tiap tanda kutip menjadi dua byte di JSON.
-        $this->actingAs($user)->postJson("/api/kalender/{$id}/draf/paket", ['transkrip' => str_repeat('a"', 40000)])
+        $this->actingAs($user)->postJson("/api/kalender/{$this->uuid('kalender_item', $id)}/draf/paket", ['transkrip' => str_repeat('a"', 40000)])
             ->assertStatus(422)->assertJsonPath('kode', 'validasi_gagal');
 
         $this->assertCount(0, $this->ai()->panggilan);
@@ -453,6 +453,8 @@ class DrafTest extends TestCase
     {
         $user = $this->user();
         $id = $this->episode($user);
+        // Migrasi sesudahnya dibatalkan dulu, seperti urutan rollback: foreign key draf perlu kunci sasarannya.
+        (require database_path('migrations/2026_12_31_000024_tanpa_foreign_key_dan_uuid.php'))->down();
         $migrasi = require database_path('migrations/2026_12_31_000023_create_draf_episode_table.php');
         $indeks = fn (): string => (string) DB::table('pg_indexes')->whereRaw('schemaname = current_schema()')
             ->where('indexname', 'pemakaian_ai_kuota_index')->value('indexdef');
@@ -517,27 +519,27 @@ class DrafTest extends TestCase
         $user = $this->user();
         $id = $this->episode($user);
         $this->actingAs($user);
-        $this->putJson("/api/kalender/{$id}/draf/paket", ['isi' => self::paket()])->assertStatus(404);
+        $this->putJson("/api/kalender/{$this->uuid('kalender_item', $id)}/draf/paket", ['isi' => self::paket()])->assertStatus(404);
 
         $this->jawab(self::paket('Dipakai 7 cabai dan 9 bawang.'));
-        $this->postJson("/api/kalender/{$id}/draf/paket", ['catatan' => self::CATATAN])->assertStatus(201)
+        $this->postJson("/api/kalender/{$this->uuid('kalender_item', $id)}/draf/paket", ['catatan' => self::CATATAN])->assertStatus(201)
             ->assertJsonPath('data.paket.angka_dicek', ['7', '9']);
 
         // Tautan, teks kosong, dan lewat batas platform boleh: itu teks pengguna.
         $isi = self::paket('Cabai 7 buah, lihat contoh.com');
         $isi['caption']['x'] = '';
         $isi['catatan_episode'] = str_repeat('a', 10000);
-        $this->putJson("/api/kalender/{$id}/draf/paket", ['isi' => $isi])->assertOk()
+        $this->putJson("/api/kalender/{$this->uuid('kalender_item', $id)}/draf/paket", ['isi' => $isi])->assertOk()
             ->assertJsonPath('data.paket.isi', $isi)
             ->assertJsonPath('data.paket.angka_dicek', ['7'])
             ->assertJsonPath('data.kuota.harian.terpakai', 1);
 
         foreach ([null, 'teks', self::kerangka(), ['judul' => []] + $isi, ['deskripsi' => str_repeat('a', 10001)] + $isi,
             ['deskripsi' => "a\0b"] + $isi, ['deskripsi' => ['a']] + $isi] as $salah) {
-            $this->putJson("/api/kalender/{$id}/draf/paket", ['isi' => $salah])->assertStatus(422)->assertJsonPath('kode', 'validasi_gagal');
+            $this->putJson("/api/kalender/{$this->uuid('kalender_item', $id)}/draf/paket", ['isi' => $salah])->assertStatus(422)->assertJsonPath('kode', 'validasi_gagal');
         }
 
-        $this->getJson("/api/kalender/{$id}/draf")->assertJsonPath('data.paket.isi', $isi);
+        $this->getJson("/api/kalender/{$this->uuid('kalender_item', $id)}/draf")->assertJsonPath('data.paket.isi', $isi);
         $this->assertCount(1, $this->ai()->panggilan);
     }
 
@@ -546,9 +548,9 @@ class DrafTest extends TestCase
         $user = $this->user();
         $id = $this->episode($user);
         $this->jawab(self::kerangka());
-        $this->actingAs($user)->postJson("/api/kalender/{$id}/draf/kerangka", $this->isianKerangka())->assertStatus(201);
+        $this->actingAs($user)->postJson("/api/kalender/{$this->uuid('kalender_item', $id)}/draf/kerangka", $this->isianKerangka())->assertStatus(201);
 
-        $this->deleteJson("/api/kalender/{$id}")->assertSuccessful();
+        $this->deleteJson("/api/kalender/{$this->uuid('kalender_item', $id)}")->assertSuccessful();
 
         $this->assertDatabaseCount('draf_episode', 0);
     }
@@ -563,7 +565,7 @@ class DrafTest extends TestCase
             return new JawabanAi((string) json_encode(self::kerangka()), 'end_turn', 300, 40);
         };
 
-        $this->actingAs($user)->postJson("/api/kalender/{$id}/draf/kerangka", $this->isianKerangka())->assertStatus(404);
+        $this->actingAs($user)->postJson("/api/kalender/{$this->uuid('kalender_item', $id)}/draf/kerangka", $this->isianKerangka())->assertStatus(404);
 
         $this->assertDatabaseCount('draf_episode', 0);
         $this->assertDatabaseHas('pemakaian_ai', ['tujuan' => 'draf', 'status' => 'selesai']);
