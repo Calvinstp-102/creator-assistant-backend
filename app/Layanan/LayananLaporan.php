@@ -15,6 +15,7 @@ use App\Models\Pengaturan;
 use App\Models\User;
 use App\Models\Video;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
@@ -127,14 +128,21 @@ class LayananLaporan
 
         $isi = ['minggu_ini' => $ini, 'minggu_lalu' => $angka($minggu->subDays(7)), 'video' => $this->videoTerbit($kanal, $minggu, $sampai)];
 
-        LaporanMingguan::query()->insertOrIgnore([
-            'user_id' => $kanal->user_id,
-            'kanal_id' => $kanal->id,
-            'minggu' => $minggu->toDateString(),
-            'sampai' => $sampai->toDateString(),
-            'angka' => json_encode($isi, JSON_THROW_ON_ERROR),
-            'dibuat_pada' => now(),
-        ]);
+        // Kanal bisa diputus selama YouTube menjawab.
+        DB::transaction(function () use ($kanal, $minggu, $sampai, $isi): void {
+            if (! KunciInduk::kanal($kanal->id)) {
+                return;
+            }
+
+            LaporanMingguan::query()->insertOrIgnore([
+                'user_id' => $kanal->user_id,
+                'kanal_id' => $kanal->id,
+                'minggu' => $minggu->toDateString(),
+                'sampai' => $sampai->toDateString(),
+                'angka' => json_encode($isi, JSON_THROW_ON_ERROR),
+                'dibuat_pada' => now(),
+            ]);
+        });
 
         return $cari();
     }
