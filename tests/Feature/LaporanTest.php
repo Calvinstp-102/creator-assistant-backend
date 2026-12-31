@@ -192,7 +192,7 @@ class LaporanTest extends TestCase
                 && str_contains($s->render(), $milik) && ! str_contains($s->render(), $lain));
             $this->actingAs($user)->getJson('/api/laporan')
                 ->assertJsonPath('data.total', 1)
-                ->assertJsonPath('data.items.0.kanal_id', $this->idKanal($user));
+                ->assertJsonPath('data.items.0.kanal_id', $this->uuid('kanal', $this->idKanal($user)));
         }
 
         foreach ($this->ai()->panggilan as $panggilan) {
