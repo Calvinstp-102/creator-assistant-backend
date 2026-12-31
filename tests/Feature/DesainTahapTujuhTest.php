@@ -7,6 +7,7 @@ use App\Mail\LaporanMingguanSurat;
 use App\Mail\PengingatGabungan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Mail\Mailable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -64,7 +65,7 @@ class DesainTahapTujuhTest extends TestCase
         $jahat = '<img src=x> & "kutip"';
         $aman = '&lt;img src=x&gt; &amp; &quot;kutip&quot;';
 
-        $laporan = new LaporanMingguanSurat('2026-12-21', '2026-12-27', ['views' => 0], null, [$jahat, null], $jahat);
+        $laporan = new LaporanMingguanSurat('2026-12-21', '2026-12-27', ['views' => 0], null, [$jahat, null], $jahat, false);
         $laporan->assertSeeInHtml($aman, false);
         $laporan->assertDontSeeInHtml('<img src=x', false);
         $laporan->assertSeeInHtml("href=\"{$dasar}/kanal?tab=laporan\"", false);
@@ -88,6 +89,57 @@ class DesainTahapTujuhTest extends TestCase
         $terputus = new KanalTerputus(Carbon::parse('2027-01-06 10:00', 'Asia/Jakarta'));
         $terputus->assertSeeInHtml('6 Januari 2027, 10.00');
         $terputus->assertSeeInHtml("href=\"{$dasar}/kanal\"", false);
+    }
+
+    public function test_laporan_menunjukkan_sumber_youtube_dan_menandai_tulisan_ai(): void
+    {
+        $surat = fn (bool $dariAi) => new LaporanMingguanSurat('2026-12-21', '2026-12-27', ['views' => 0], null, [], 'Narasi.', $dariAi);
+        $keterangan = 'Tulisan AI ini bukan dari YouTube.';
+
+        foreach ([true, false] as $dariAi) {
+            $laporan = $surat($dariAi);
+            $laporan->assertSeeInHtml('alt="YouTube"', false);
+            $laporan->assertSeeInText('Sumber data: YouTube');
+        }
+
+        $surat(true)->assertSeeInHtml($keterangan);
+        $surat(true)->assertSeeInText($keterangan);
+        $surat(false)->assertDontSeeInHtml($keterangan);
+        $surat(false)->assertDontSeeInText($keterangan);
+
+        $email = $this->rakit($surat(true));
+        $this->assertCount(2, $email->getAttachments());
+        // Bagian isi dirender sebelum bingkai, jadi logo YouTube tertanam lebih dulu dari kop.
+        $logo = $email->getAttachments()[0];
+        $this->assertSame('inline', $logo->getDisposition());
+        $this->assertSame(file_get_contents(resource_path('gambar/youtube-email.png')), $logo->getBody());
+        $this->assertMatchesRegularExpression(
+            '~<a href="https://www\.youtube\.com"[^>]*><img src="cid:'.preg_quote($logo->getContentId(), '~').'" width="118" height="40" alt="YouTube"~',
+            (string) $email->getHtmlBody(),
+        );
+    }
+
+    public function test_pengingat_menunjukkan_sumber_youtube_hanya_bila_ada_tonggak(): void
+    {
+        $surat = fn (int ...$tonggak) => new PengingatGabungan(['hari' => 14, 'terakhir' => '2026-12-17'], [], [], [], [], null, array_values($tonggak));
+
+        $surat(1000)->assertSeeInHtml('alt="YouTube"', false);
+        $surat(1000)->assertSeeInText('Sumber data: YouTube');
+        $surat()->assertDontSeeInHtml('alt="YouTube"', false);
+        $surat()->assertDontSeeInText('Sumber data: YouTube');
+
+        // Dua tonggak sekaligus tetap satu logo.
+        $this->assertCount(2, $this->rakit($surat(1000, 5000))->getAttachments());
+        $this->assertCount(1, $this->rakit($surat())->getAttachments());
+    }
+
+    /** Mailer 'array': surat dirakit utuh tanpa dikirim ke mana pun. */
+    private function rakit(Mailable $surat): Email
+    {
+        $email = Mail::mailer('array')->to('uji@example.test')->send($surat)?->getOriginalMessage();
+        $this->assertInstanceOf(Email::class, $email);
+
+        return $email;
     }
 
     public function test_logo_kop_surat_ditanam_bukan_ditautkan(): void
