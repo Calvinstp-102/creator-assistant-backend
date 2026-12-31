@@ -24,9 +24,9 @@ class BukuBiaya
     private const TOKEN_TAMBAHAN = 500;
 
     /** Jumlah byte dipakai sebagai batas atas jumlah token. */
-    public function biayaMaksimum(string $sistem, string $isi): int
+    public function biayaMaksimum(string $sistem, string $isi, ?int $maksToken = null): int
     {
-        $sekali = $this->biayaPanggilan(strlen($sistem) + strlen($isi) + self::TOKEN_TAMBAHAN);
+        $sekali = $this->biayaPanggilan(strlen($sistem) + strlen($isi) + self::TOKEN_TAMBAHAN, $maksToken);
 
         return (int) ceil($sekali * (1 + (int) config('ai.percobaan_ulang')));
     }
@@ -49,11 +49,11 @@ class BukuBiaya
         ), range(0, $jumlah - 1));
     }
 
-    private function biayaPanggilan(int $token): float
+    private function biayaPanggilan(int $token, ?int $maksToken = null): float
     {
         $masuk = max($this->harga('masuk'), $this->harga('cache_tulis'));
 
-        return $token * $masuk + (int) config('ai.maks_token') * $this->harga('keluar');
+        return $token * $masuk + ($maksToken ?? (int) config('ai.maks_token')) * $this->harga('keluar');
     }
 
     private function harga(string $jenis): float
