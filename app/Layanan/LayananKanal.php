@@ -51,15 +51,18 @@ class LayananKanal
             return $this->tolak($token, 'tanpa_kanal');
         }
 
-        $tersimpan = DB::transaction(function () use ($user, $token, $kanal): bool {
+        $hasil = DB::transaction(function () use ($user, $token, $kanal): string {
             // Dua balikan bersamaan tidak boleh menghasilkan dua kanal.
-            User::whereKey($user->id)->lockForUpdate()->first();
+            // Akun bisa dihapus selagi pengguna di layar Google.
+            if (User::whereKey($user->id)->lockForUpdate()->first() === null) {
+                return 'gagal_google';
+            }
 
             // Dikunci supaya tidak dihapus perintah kedaluwarsa di antara baca dan simpan.
             $lama = Kanal::lockForUpdate()->first();
 
             if ($lama !== null && $lama->youtube_channel_id !== $kanal['id']) {
-                return false;
+                return 'kanal_berbeda';
             }
 
             ($lama ?? new Kanal)->fill([
@@ -72,10 +75,10 @@ class LayananKanal
                 'terputus_pada' => null,
             ])->save();
 
-            return true;
+            return 'tersambung';
         });
 
-        return $tersimpan ? 'tersambung' : $this->tolak($token, 'kanal_berbeda');
+        return $hasil === 'tersambung' ? $hasil : $this->tolak($token, $hasil);
     }
 
     /**
