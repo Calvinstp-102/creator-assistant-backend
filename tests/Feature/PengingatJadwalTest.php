@@ -126,15 +126,15 @@ class PengingatJadwalTest extends TestCase
             ->assertJsonPath('data.total', 1)
             ->assertJsonPath('data.items.0.jenis', 'jadwal_dekat')
             // jsonb tidak menjaga urutan kunci.
-            ->assertJsonPath('data.items.0.data.kalender_item_id', $idA)
+            ->assertJsonPath('data.items.0.data.kalender_item_id', $this->uuid('kalender_item', $idA))
             ->assertJsonPath('data.items.0.data.judul', 'Punya A & "kawan"')
             ->assertJsonPath('data.items.0.data.jadwal_pada', '2027-01-01')
             ->assertJsonPath('data.items.0.data.sisa_hari', 1);
 
-        $this->actingAs($b)->deleteJson("/api/kalender/{$idA}")->assertNotFound();
+        $this->actingAs($b)->deleteJson("/api/kalender/{$this->uuid('kalender_item', $idA)}")->assertNotFound();
         $this->assertSame(2, DB::table('notifikasi')->count());
 
-        $this->actingAs($a)->deleteJson("/api/kalender/{$idA}")->assertNoContent();
+        $this->actingAs($a)->deleteJson("/api/kalender/{$this->uuid('kalender_item', $idA)}")->assertNoContent();
         $this->assertSame([$b->id], DB::table('notifikasi')->pluck('user_id')->all());
     }
 
