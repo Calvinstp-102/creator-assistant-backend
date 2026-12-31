@@ -32,6 +32,14 @@ abstract class TestCase extends BaseTestCase
         ]);
     }
 
+    protected function tearDown(): void
+    {
+        // Controller memanggil set_time_limit; di Windows batasnya waktu nyata dan terbawa ke seluruh proses uji.
+        set_time_limit(0);
+
+        parent::tearDown();
+    }
+
     public function createApplication(): Application
     {
         $app = parent::createApplication();
