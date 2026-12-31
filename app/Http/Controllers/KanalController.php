@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Google\GalatGoogle;
+use App\Layanan\LayananHapus;
 use App\Layanan\LayananKanal;
 use App\Layanan\LayananRekam;
 use App\Models\Kanal;
@@ -16,7 +17,7 @@ class KanalController extends Controller
     public function daftar(LayananKanal $layanan): JsonResponse
     {
         $daftar = Kanal::orderBy('id')->get()->each(fn (Kanal $kanal) => $this->periksa($kanal, $layanan))->map(fn (Kanal $kanal) => [
-            'id' => $kanal->id,
+            'id' => $kanal->uuid,
             'judul' => $kanal->judul,
             'status' => $kanal->status,
             'status_sebab' => $kanal->status_sebab,
@@ -30,13 +31,13 @@ class KanalController extends Controller
         return $this->sukses($daftar, kecukupan: $daftar->isEmpty() ? 'kosong' : 'cukup');
     }
 
-    public function putus(string $id, LayananKanal $layanan): JsonResponse
+    public function putus(string $id, LayananKanal $layanan, LayananHapus $hapus): JsonResponse
     {
-        $kanal = Kanal::findOrFail((int) $id);
+        $kanal = Kanal::where('uuid', $id)->firstOrFail();
         Gate::authorize('delete', $kanal);
 
         $dicabut = $layanan->cabut($kanal);
-        $kanal->delete();
+        $hapus->kanal($kanal);
 
         return $this->sukses(['dicabut_di_google' => $dicabut]);
     }
