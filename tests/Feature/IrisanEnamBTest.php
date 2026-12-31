@@ -45,8 +45,8 @@ class IrisanEnamBTest extends TestCase
 
             $this->assertSame(['H0', 'H1', 'H30'], array_column($s->momen, 'nama'));
             $s->assertHasSubject('Pengingat hari ini: 3 hal');
-            $s->assertSeeInText('- H0 (2027-03-01, perkiraan, hari ini)');
-            $s->assertSeeInText('- H30 (2027-03-31, perkiraan, 30 hari lagi)');
+            $s->assertSeeInText('- H0 (1 Maret 2027, perkiraan, hari ini)');
+            $s->assertSeeInText('- H30 (31 Maret 2027, perkiraan, 30 hari lagi)');
 
             return true;
         });
@@ -132,7 +132,7 @@ class IrisanEnamBTest extends TestCase
         }
         Mail::assertSentCount(1);
         Mail::assertSent(PengingatGabungan::class, function (PengingatGabungan $s) {
-            $s->assertSeeInText('Target minggu ini: 1 dari 2 episode terbit. Masih ada waktu sampai 2027-01-03.');
+            $s->assertSeeInText('Target minggu ini: 1 dari 2 episode terbit. Masih ada waktu sampai 3 Januari 2027.');
 
             return true;
         });
