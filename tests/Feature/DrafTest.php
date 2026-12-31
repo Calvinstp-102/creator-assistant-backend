@@ -493,6 +493,8 @@ class DrafTest extends TestCase
             'separuh' => ['Separuh warga suka.', ['separuh']],
             'tanpa bilangan' => ['Beberapa ribu orang.', ['ribu']],
             'satu setengah' => ['Satu setengah juta.', ['juta', 'setengah']],
+            'dari nol itu ungkapan' => ['Kita mulai dari nol.', []],
+            'nol sebagai angka' => ['Modalnya nol rupiah.', ['0']],
             'pecahan' => ['Pakai ½ sendok.', ['½']],
             'puluh satu' => ['Ada dua puluh satu cabai.', ['21']],
             'setengah matang' => ['Tumis setengah matang.', []],
