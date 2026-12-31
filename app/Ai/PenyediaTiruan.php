@@ -9,7 +9,7 @@ class PenyediaTiruan implements PenyediaAi
 {
     public bool $siap = true;
 
-    /** @var list<array{sistem: string, isi: string, maks_token: int|null}> */
+    /** @var list<array{sistem: string, isi: string, maks_token: int|null, batas_waktu: int|null}> */
     public array $panggilan = [];
 
     /** @var (Closure(string): JawabanAi)|null */
@@ -26,16 +26,16 @@ class PenyediaTiruan implements PenyediaAi
         return $this->siap;
     }
 
-    public function hasilkan(string $sistem, string $isi, ?int $maksToken = null): JawabanAi
+    public function hasilkan(string $sistem, string $isi, ?int $maksToken = null, ?int $batasWaktu = null): JawabanAi
     {
-        $this->panggilan[] = ['sistem' => $sistem, 'isi' => $isi, 'maks_token' => $maksToken];
+        $this->panggilan[] = ['sistem' => $sistem, 'isi' => $isi, 'maks_token' => $maksToken, 'batas_waktu' => $batasWaktu];
 
         return $this->jawab === null
             ? new JawabanAi('Ada catatan baru untuk kanal Anda. Angkanya ada di tabel.', 'end_turn', 300, 40)
             : ($this->jawab)($isi);
     }
 
-    public function putaran(string $sistem, array $pesan, array $alat, ?int $maksToken = null): PutaranAi
+    public function putaran(string $sistem, array $pesan, array $alat, ?int $maksToken = null, ?int $batasWaktu = null): PutaranAi
     {
         $this->putaranDipanggil[] = ['sistem' => $sistem, 'pesan' => $pesan, 'alat' => $alat, 'maks_token' => $maksToken];
 
