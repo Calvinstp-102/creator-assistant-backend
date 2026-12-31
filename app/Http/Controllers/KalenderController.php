@@ -54,6 +54,14 @@ class KalenderController extends Controller
         ], kecukupan: $total === 0 ? 'kosong' : 'cukup');
     }
 
+    public function tampil(string $id): JsonResponse
+    {
+        $item = KalenderItem::findOrFail((int) $id);
+        Gate::authorize('view', $item);
+
+        return $this->sukses($item->ringkas());
+    }
+
     public function bulan(Request $request): JsonResponse
     {
         /** @var array{bulan: string} $isian */
