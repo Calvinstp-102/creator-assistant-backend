@@ -23,13 +23,13 @@ class DesainTahapTujuhTest extends TestCase
         [$a, $b] = [User::factory()->create(), User::factory()->create()];
         $id = DB::table('kalender_item')->insertGetId(['user_id' => $a->id, 'judul' => 'Punya A', 'jadwal_pada' => '2027-01-10', 'status' => 'dijadwalkan']);
 
-        $this->getJson("/api/kalender/{$id}")->assertUnauthorized();
+        $this->getJson("/api/kalender/{$this->uuid('kalender_item', $id)}")->assertUnauthorized();
 
         $daftar = $this->actingAs($a)->getJson('/api/kalender')->json('data.items.0');
-        $this->getJson("/api/kalender/{$id}")->assertOk()->assertJsonPath('data', $daftar);
+        $this->getJson("/api/kalender/{$this->uuid('kalender_item', $id)}")->assertOk()->assertJsonPath('data', $daftar);
         $this->getJson('/api/kalender/999999')->assertNotFound()->assertJsonStructure(['kode', 'pesan']);
 
-        $this->actingAs($b)->getJson("/api/kalender/{$id}")->assertNotFound();
+        $this->actingAs($b)->getJson("/api/kalender/{$this->uuid('kalender_item', $id)}")->assertNotFound();
     }
 
     public function test_saring_ide_dan_jumlah_per_akun(): void
