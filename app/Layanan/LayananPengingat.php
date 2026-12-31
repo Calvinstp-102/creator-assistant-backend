@@ -70,6 +70,8 @@ class LayananPengingat
 
         // Item dikunci sampai notifikasinya tersimpan: hapus yang bersamaan tidak meninggalkan salinan judul.
         DB::transaction(function () use ($hariIni): void {
+            // Akun dulu, sebelum kunci lain: urutan sama dengan hapus akun.
+            KunciInduk::wajibAkun($this->pengguna->id());
             $items = KalenderItem::where('status', KalenderItem::DIJADWALKAN)
                 ->whereBetween('jadwal_pada', [$hariIni->toDateString(), $hariIni->addDays(3)->toDateString()])
                 ->orderBy('jadwal_pada')->orderBy('id')->lockForUpdate()->get();
@@ -91,6 +93,8 @@ class LayananPengingat
         $hariIni = $this->hariIni($this->user())->toDateString();
 
         DB::transaction(function () use ($hariIni): void {
+            // Akun dulu, sebelum kunci lain: urutan sama dengan hapus akun.
+            KunciInduk::wajibAkun($this->pengguna->id());
             $jatuhTempo = fn () => TahapPersiapan::whereNull('selesai_pada')->where('tenggat', '<=', $hariIni);
             // Item dikunci dulu, baru tahapnya dibaca: urutan kunci sama dengan ubah dan hapus.
             $items = KalenderItem::whereIn('id', $jatuhTempo()->select('kalender_item_id'))
@@ -116,6 +120,7 @@ class LayananPengingat
     public function ide(): void
     {
         DB::transaction(function (): void {
+            KunciInduk::wajibAkun($this->pengguna->id());
             $lama = Ide::where('status', Ide::AKTIF)->where('disentuh_pada', '<=', now()->subDays(Ide::HARI_LAMA))
                 ->orderBy('id')->lockForUpdate()->get();
 
@@ -205,6 +210,7 @@ class LayananPengingat
         }
 
         DB::transaction(function () use ($kanalId, $capai): void {
+            KunciInduk::wajibAkun($this->pengguna->id());
             // Kanal bisa terhapus sejak angkanya dibaca.
             $kanal = Kanal::lockForUpdate()->find($kanalId);
 
