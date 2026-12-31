@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Layanan\LayananMomen;
 use App\Layanan\LayananPersiapan;
+use App\Layanan\LayananTarget;
 use App\Models\KalenderItem;
 use App\Models\Notifikasi;
+use App\Models\Pengaturan;
 use App\Models\User;
 use App\Models\Video;
 use Carbon\CarbonImmutable;
@@ -22,7 +25,10 @@ class KalenderController extends Controller
 
     private const MAKS_BULAN = 200;
 
-    public function __construct(private readonly LayananPersiapan $persiapan) {}
+    public function __construct(
+        private readonly LayananPersiapan $persiapan,
+        private readonly LayananTarget $target,
+    ) {}
 
     public function daftar(Request $request): JsonResponse
     {
@@ -62,6 +68,8 @@ class KalenderController extends Controller
         return $this->sukses([
             'items' => $items->take(self::MAKS_BULAN)->map(fn (KalenderItem $k) => $k->ringkas()),
             'terpotong' => $items->count() > self::MAKS_BULAN,
+            'momen' => Pengaturan::aktif()->ingatkan_momen ? LayananMomen::bulan($isian['bulan']) : [],
+            'target' => $this->target->berjalan(CarbonImmutable::parse($this->hariIni($request))),
         ], kecukupan: $items->isEmpty() ? 'kosong' : 'cukup');
     }
 
