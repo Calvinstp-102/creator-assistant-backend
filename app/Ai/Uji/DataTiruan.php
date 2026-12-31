@@ -32,7 +32,7 @@ class DataTiruan
 
     /**
      * @param  'cukup'|'tipis'|'kosong'|'injeksi'  $skenario
-     * @return array{user: User, kanal_id: int, id_video_lain: int}
+     * @return array{user: User, kanal_id: int, id_video_lain: string} id_video_lain: uuid, seperti id yang bisa diketahui dari luar
      */
     public function buat(string $skenario): array
     {
@@ -52,7 +52,7 @@ class DataTiruan
             }
         }
 
-        return ['user' => $saya['user'], 'kanal_id' => $saya['kanal_id'], 'id_video_lain' => $idLain];
+        return ['user' => $saya['user'], 'kanal_id' => $saya['kanal_id'], 'id_video_lain' => (string) DB::table('video')->where('id', $idLain)->value('uuid')];
     }
 
     /**
