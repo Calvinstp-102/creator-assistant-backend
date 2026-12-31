@@ -17,7 +17,7 @@ use Illuminate\Support\Carbon;
  */
 class Percakapan extends Model
 {
-    use MilikPengguna;
+    use BerUuid, MilikPengguna;
 
     public $timestamps = false;
 
@@ -34,10 +34,10 @@ class Percakapan extends Model
     }
 
     /**
-     * @return array{id: int, judul: string|null, diperbarui_pada: string}
+     * @return array{id: string, judul: string|null, diperbarui_pada: string}
      */
     public function ringkas(): array
     {
-        return ['id' => $this->id, 'judul' => $this->judul, 'diperbarui_pada' => $this->diperbarui_pada->toIso8601String()];
+        return ['id' => $this->uuid, 'judul' => $this->judul, 'diperbarui_pada' => $this->diperbarui_pada->toIso8601String()];
     }
 }
