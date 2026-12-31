@@ -2,6 +2,7 @@
 
 namespace App\Ai;
 
+use App\Layanan\KunciInduk;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
@@ -9,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * Satu-satunya pintu anggaran_ai dan pemakaian_ai. Urutan kunci selalu: global, pengguna, pemakaian_ai.
+ * Satu-satunya pintu anggaran_ai dan pemakaian_ai. Urutan kunci selalu: akun, global, pengguna, pemakaian_ai.
  */
 class BukuBiaya
 {
@@ -94,6 +95,11 @@ class BukuBiaya
         $bulan = Carbon::now('UTC')->startOfMonth()->toDateString();
 
         return DB::transaction(function () use ($userId, $biaya, $tujuan, $bulan): ?int {
+            // Akun dikunci paling dulu; yang sudah dihapus tidak mendapat baris anggaran.
+            if (! KunciInduk::akun($userId)) {
+                return null;
+            }
+
             $muat = true;
 
             foreach ([null, $userId] as $pemilik) {
