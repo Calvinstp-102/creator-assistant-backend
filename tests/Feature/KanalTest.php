@@ -36,7 +36,7 @@ class KanalTest extends TestCase
 
         $this->actingAs($b);
         $this->getJson('/api/kanal')->assertOk()->assertJsonPath('data', []);
-        $this->deleteJson("/api/kanal/{$kanal->id}")->assertNotFound()->assertJsonPath('kode', 'tidak_ditemukan');
+        $this->deleteJson("/api/kanal/{$this->uuid('kanal', $kanal->id)}")->assertNotFound()->assertJsonPath('kode', 'tidak_ditemukan');
 
         $this->assertSame(1, DB::table('kanal')->count());
         Http::assertNothingSent();
@@ -48,7 +48,7 @@ class KanalTest extends TestCase
         $a = User::factory()->create();
         $kanal = $this->kanalMilik($a);
 
-        $this->actingAs($a)->deleteJson("/api/kanal/{$kanal->id}")
+        $this->actingAs($a)->deleteJson("/api/kanal/{$this->uuid('kanal', $kanal->id)}")
             ->assertOk()
             ->assertJsonPath('data.dicabut_di_google', true);
 
@@ -62,7 +62,7 @@ class KanalTest extends TestCase
         $a = User::factory()->create();
         $kanal = $this->kanalMilik($a);
 
-        $this->actingAs($a)->deleteJson("/api/kanal/{$kanal->id}")
+        $this->actingAs($a)->deleteJson("/api/kanal/{$this->uuid('kanal', $kanal->id)}")
             ->assertOk()
             ->assertJsonPath('data.dicabut_di_google', false);
 
@@ -209,7 +209,7 @@ class KanalTest extends TestCase
         $a = User::factory()->create();
         $kanal = $this->kanalMilik($a, $this->tokenMati());
 
-        $this->actingAs($a)->deleteJson("/api/kanal/{$kanal->id}")->assertJsonPath('data.dicabut_di_google', true);
+        $this->actingAs($a)->deleteJson("/api/kanal/{$this->uuid('kanal', $kanal->id)}")->assertJsonPath('data.dicabut_di_google', true);
 
         Http::assertNothingSent();
     }
