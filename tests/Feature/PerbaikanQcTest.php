@@ -128,9 +128,11 @@ class PerbaikanQcTest extends TestCase
         $this->item($b, '2026-12-01');
 
         $this->actingAs($a);
+        // Dibaca sebelum log kueri supaya tidak ikut terhitung.
+        $urut = [$this->uuid('kalender_item', $jadwalLewat), $this->uuid('kalender_item', $tahapLewat)];
         DB::enableQueryLog();
         $this->getJson('/api/kalender/tertunggak')->assertOk()
-            ->assertJsonPath('data.items.*.id', [$jadwalLewat, $tahapLewat])
+            ->assertJsonPath('data.items.*.id', $urut)
             ->assertJsonPath('data.items.1.tahap.0', ['tahap' => 'riset', 'tenggat' => '2026-12-29', 'selesai_pada' => null])
             ->assertJsonPath('data.terpotong', false);
         $kueri = count(DB::getQueryLog());
@@ -155,14 +157,14 @@ class PerbaikanQcTest extends TestCase
 
         $this->postJson('/api/kalender', ['judul' => 'X', 'status' => 'dijadwalkan'])->assertStatus(422);
         $ide = $this->item($a, null, 'ide');
-        $this->patchJson("/api/kalender/{$ide}", ['status' => 'dijadwalkan'])->assertStatus(422);
+        $this->patchJson("/api/kalender/{$this->uuid('kalender_item', $ide)}", ['status' => 'dijadwalkan'])->assertStatus(422);
         $jadwal = $this->item($a, '2027-01-10');
-        $this->patchJson("/api/kalender/{$jadwal}", ['jadwal_pada' => null])->assertStatus(422);
-        $this->patchJson("/api/kalender/{$jadwal}", ['jadwal_pada' => null, 'status' => 'ide'])->assertOk();
+        $this->patchJson("/api/kalender/{$this->uuid('kalender_item', $jadwal)}", ['jadwal_pada' => null])->assertStatus(422);
+        $this->patchJson("/api/kalender/{$this->uuid('kalender_item', $jadwal)}", ['jadwal_pada' => null, 'status' => 'ide'])->assertOk();
 
         // Baris lama tanpa jadwal masih bisa diganti judulnya.
         $lama = $this->item($a, null);
-        $this->patchJson("/api/kalender/{$lama}", ['judul' => 'Baru'])->assertOk();
+        $this->patchJson("/api/kalender/{$this->uuid('kalender_item', $lama)}", ['judul' => 'Baru'])->assertOk();
     }
 
     /**
@@ -192,16 +194,16 @@ class PerbaikanQcTest extends TestCase
         $a = User::factory()->create();
         $this->actingAs($a);
         $item = $this->item($a, '2027-01-10');
-        $this->postJson("/api/kalender/{$item}/tahap")->assertOk();
+        $this->postJson("/api/kalender/{$this->uuid('kalender_item', $item)}/tahap")->assertOk();
 
         foreach (['riset', 'rekam', 'edit', 'unggah'] as $tahap) {
-            $this->patchJson("/api/kalender/{$item}/tahap/{$tahap}", ['tenggat' => '2027-01-11'])->assertStatus(422);
-            $this->patchJson("/api/kalender/{$item}/tahap/{$tahap}", ['tenggat' => '2027-01-10'])->assertOk();
+            $this->patchJson("/api/kalender/{$this->uuid('kalender_item', $item)}/tahap/{$tahap}", ['tenggat' => '2027-01-11'])->assertStatus(422);
+            $this->patchJson("/api/kalender/{$this->uuid('kalender_item', $item)}/tahap/{$tahap}", ['tenggat' => '2027-01-10'])->assertOk();
         }
 
         foreach (['klip', 'bagikan'] as $tahap) {
             $this->tahap($a, $item, $tahap, '2027-01-11');
-            $this->patchJson("/api/kalender/{$item}/tahap/{$tahap}", ['tenggat' => '2027-01-20'])->assertOk();
+            $this->patchJson("/api/kalender/{$this->uuid('kalender_item', $item)}/tahap/{$tahap}", ['tenggat' => '2027-01-20'])->assertOk();
         }
     }
 
@@ -216,7 +218,7 @@ class PerbaikanQcTest extends TestCase
         ];
         $this->ai()->jawab = fn () => new JawabanAi((string) json_encode($isi), 'end_turn', 100, 20);
 
-        $this->postJson("/api/kalender/{$item}/draf/kerangka", ['ada_tamu' => false, 'topik' => 'Sambal matah rumahan'])
+        $this->postJson("/api/kalender/{$this->uuid('kalender_item', $item)}/draf/kerangka", ['ada_tamu' => false, 'topik' => 'Sambal matah rumahan'])
             ->assertStatus(201)
             ->assertJsonPath('data.kerangka.isi.daftar', []);
     }
