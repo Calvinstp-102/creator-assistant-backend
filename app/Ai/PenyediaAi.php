@@ -8,17 +8,20 @@ interface PenyediaAi
     public function siap(): bool;
 
     /**
+     * @param  int|null  $maksToken  null = ai.maks_token
+     *
      * @throws GalatAi
      */
-    public function hasilkan(string $sistem, string $isi): JawabanAi;
+    public function hasilkan(string $sistem, string $isi, ?int $maksToken = null): JawabanAi;
 
     /**
      * Satu panggilan dalam loop alat; loop dan alatnya dijalankan pemanggil.
      *
      * @param  list<array<string, mixed>>  $pesan
      * @param  list<array<string, mixed>>  $alat
+     * @param  int|null  $maksToken  null = ai.maks_token
      *
      * @throws GalatAi
      */
-    public function putaran(string $sistem, array $pesan, array $alat): PutaranAi;
+    public function putaran(string $sistem, array $pesan, array $alat, ?int $maksToken = null): PutaranAi;
 }
