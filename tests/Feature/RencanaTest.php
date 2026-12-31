@@ -295,6 +295,7 @@ class RencanaTest extends TestCase
             'dongkrak' => ['Bisa mendongkrak kanal.', false],
             'meningkatkan' => ['Meningkatkan daya tarik.', false],
             'banyak orang' => ['Banyak orang mencobanya.', false],
+            'ditanyakan' => ['Resep yang paling sering ditanyakan.', false],
             'views' => ['Bagus untuk views.', false],
             'trennya' => ['Trennya sedang bagus.', false],
             'trending' => ['Sedang trending.', false],
