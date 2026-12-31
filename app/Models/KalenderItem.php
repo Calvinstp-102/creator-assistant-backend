@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Isolasi\MilikPengguna;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -19,7 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class KalenderItem extends Model
 {
-    use MilikPengguna;
+    use BerUuid, MilikPengguna;
 
     public const STATUS = ['ide', 'dijadwalkan', 'terbit', 'batal'];
 
@@ -37,18 +38,24 @@ class KalenderItem extends Model
         return $this->hasMany(TahapPersiapan::class);
     }
 
+    /** @return BelongsTo<Video, $this> */
+    public function video(): BelongsTo
+    {
+        return $this->belongsTo(Video::class);
+    }
+
     /**
-     * @return array{id: int, judul: string, jadwal_pada: string|null, status: string, terbit_pada: string|null, video_id: int|null}
+     * @return array{id: string, judul: string, jadwal_pada: string|null, status: string, terbit_pada: string|null, video_id: string|null}
      */
     public function ringkas(): array
     {
         return [
-            'id' => $this->id,
+            'id' => $this->uuid,
             'judul' => $this->judul,
             'jadwal_pada' => $this->jadwal_pada,
             'status' => $this->status,
             'terbit_pada' => $this->terbit_pada,
-            'video_id' => $this->video_id,
+            'video_id' => $this->video_id === null ? null : $this->video?->uuid,
         ];
     }
 }
