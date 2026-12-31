@@ -6,6 +6,9 @@
 Laporan minggu {{ $tanggal($minggu) }} sampai {{ $tanggal($sampai) }} (data YouTube, waktu Pasifik).
 
 {!! $narasi !!}
+@if ($dariAi)
+Tulisan AI ini bukan dari YouTube.
+@endif
 
 @foreach ($baris as $kunci => $nama)
 {{ $nama }}: minggu ini {{ $angka($ini[$kunci] ?? null) }}, minggu lalu {{ $angka($lalu[$kunci] ?? null) }}
@@ -17,5 +20,7 @@ Video yang terbit:
 @empty
 - tidak ada
 @endforelse
+
+Sumber data: YouTube
 
 {{ config('services.frontend.url') }}/kanal?tab=laporan
