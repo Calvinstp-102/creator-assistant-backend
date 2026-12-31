@@ -52,7 +52,10 @@ class LaporanTest extends TestCase
             $isi = $surat->render();
 
             return $surat->hasTo($a->email)
-                && str_contains($isi, 'Views: minggu ini 1.021, minggu lalu 1.014')
+                && str_contains($isi, 'Penayangan: minggu ini 1.021, minggu lalu 1.014')
+                && str_contains($isi, 'Waktu tonton (menit): minggu ini 70') && str_contains($isi, 'Subscriber hilang: minggu ini 1')
+                && str_contains($isi, 'Laporan minggu 21 Desember 2026 sampai 27 Desember 2026')
+                && $surat->envelope()->subject === 'Laporan mingguan 21 Desember 2026 sampai 27 Desember 2026'
                 && str_contains($isi, 'Episode awal') && str_contains($isi, 'Episode akhir')
                 && ! str_contains($isi, 'Sebelum minggu') && ! str_contains($isi, 'Sesudah minggu');
         });
