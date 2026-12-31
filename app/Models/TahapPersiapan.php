@@ -52,14 +52,26 @@ class TahapPersiapan extends Model
     }
 
     /**
-     * @return array{tahap: string, tenggat: string, selesai_pada: string|null, daftar_periksa: list<array{teks: string, selesai: bool}>}
+     * Tanpa daftar periksa, untuk kalender bulanan.
+     *
+     * @return array{tahap: string, tenggat: string, selesai_pada: string|null}
      */
-    public function ringkas(): array
+    public function ringkasJadwal(): array
     {
         return [
             'tahap' => $this->tahap,
             'tenggat' => $this->tenggat,
             'selesai_pada' => $this->selesai_pada?->toIso8601String(),
+        ];
+    }
+
+    /**
+     * @return array{tahap: string, tenggat: string, selesai_pada: string|null, daftar_periksa: list<array{teks: string, selesai: bool}>}
+     */
+    public function ringkas(): array
+    {
+        return [
+            ...$this->ringkasJadwal(),
             // jsonb tidak menjaga urutan kunci.
             'daftar_periksa' => array_map(
                 fn (array $b): array => ['teks' => $b['teks'], 'selesai' => $b['selesai']],
