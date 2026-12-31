@@ -22,7 +22,7 @@ use Illuminate\Notifications\Notifiable;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use BerUuid, HasFactory, Notifiable;
 
     /**
      * Aturan sandi baru (undangan dan ganti sandi). bcrypt hanya membaca 72 byte pertama, jadi batasnya byte.
@@ -39,11 +39,11 @@ class User extends Authenticatable
     }
 
     /**
-     * @return array{id: int, nama: string, email: string, zona_waktu: string}
+     * @return array{id: string, nama: string, email: string, zona_waktu: string}
      */
     public function ringkas(): array
     {
-        return ['id' => $this->id, 'nama' => $this->name, 'email' => $this->email, 'zona_waktu' => $this->zona_waktu];
+        return ['id' => $this->uuid, 'nama' => $this->name, 'email' => $this->email, 'zona_waktu' => $this->zona_waktu];
     }
 
     /**
