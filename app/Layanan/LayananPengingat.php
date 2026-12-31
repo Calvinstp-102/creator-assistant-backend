@@ -6,8 +6,10 @@ use App\Isolasi\PenggunaAktif;
 use App\Mail\PengingatGabungan;
 use App\Models\Ide;
 use App\Models\KalenderItem;
+use App\Models\Kanal;
 use App\Models\Notifikasi;
 use App\Models\Pengaturan;
+use App\Models\StatistikKanalHarian;
 use App\Models\TahapPersiapan;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -18,14 +20,20 @@ use Illuminate\Support\Facades\Mail;
 use Throwable;
 
 /**
- * periksa, jadwal, tahap, dan ide hanya membuat notifikasi; kirim mengumpulkannya jadi satu email.
+ * Selain kirim, method publik hanya membuat notifikasi; kirim mengumpulkannya jadi satu email.
  * Semua method bekerja atas pengguna aktif.
  */
 class LayananPengingat
 {
+    private const HARI_MOMEN = 30;
+
+    /** Menurun: yang pertama cocok adalah yang tertinggi. */
+    private const TONGGAK = [1_000_000, 500_000, 100_000, 50_000, 10_000, 5_000, 1_000, 500, 100];
+
     public function __construct(
         private readonly PenggunaAktif $pengguna,
         private readonly LayananNotifikasi $notifikasi,
+        private readonly LayananTarget $sasaran,
     ) {}
 
     /** "Lama tidak upload" dihitung dari kalender pengguna, bukan dari YouTube. */
@@ -121,6 +129,104 @@ class LayananPengingat
         });
     }
 
+    /** Hari besar dalam 30 hari ke depan, sekali per momen dan tanggal. */
+    public function momen(): void
+    {
+        if (! Pengaturan::aktif()->ingatkan_momen) {
+            return;
+        }
+
+        $hariIni = $this->hariIni($this->user());
+
+        foreach (LayananMomen::semua() as $momen) {
+            $lagi = (int) $hariIni->diffInDays(CarbonImmutable::parse($momen['tanggal']));
+
+            if ($lagi < 0 || $lagi > self::HARI_MOMEN) {
+                continue;
+            }
+
+            $this->notifikasi->buat(
+                Notifikasi::MOMEN_DEKAT,
+                "momen:{$momen['nama']}:{$momen['tanggal']}",
+                [...$momen, 'hari_lagi' => $lagi],
+            );
+        }
+    }
+
+    /** Target yang belum tercapai menjelang akhir periode, sekali per periode. */
+    public function target(): void
+    {
+        $hariIni = $this->hariIni($this->user());
+        $t = $this->sasaran->berjalan($hariIni);
+
+        if ($t === null || $t['terbit'] >= $t['jumlah']) {
+            return;
+        }
+
+        // Mingguan sejak Jumat, bulanan sejak 7 hari terakhir.
+        $sejak = CarbonImmutable::parse($t['sampai'])->subDays($t['periode'] === 'bulan' ? 6 : 2);
+
+        if ($hariIni->lt($sejak)) {
+            return;
+        }
+
+        $this->notifikasi->buat(
+            Notifikasi::TARGET_BELUM,
+            "target:{$t['periode']}:{$t['mulai']}",
+            ['periode' => $t['periode'], 'target' => $t['jumlah'], 'terbit' => $t['terbit'], 'sampai' => $t['sampai']],
+        );
+    }
+
+    /**
+     * Tonggak subscriber baru per kanal. Pemeriksaan pertama sebuah kanal hanya mencatat: capaian lama
+     * tidak dirayakan. Catatan tidak pernah turun. Kanal tanpa angka tidak dicatat, supaya angka
+     * pertamanya tidak dianggap capaian baru.
+     */
+    public function tonggak(): void
+    {
+        $terbaru = StatistikKanalHarian::whereNotNull('sub_total')
+            ->selectRaw('distinct on (kanal_id) kanal_id, sub_total')
+            ->orderBy('kanal_id')->orderByDesc('tanggal')->get();
+
+        foreach ($terbaru as $baris) {
+            $this->catatTonggak((int) $baris->getAttribute('kanal_id'), (int) $baris->getAttribute('sub_total'));
+        }
+    }
+
+    private function catatTonggak(int $kanalId, int $total): void
+    {
+        $capai = 0;
+
+        foreach (self::TONGGAK as $batas) {
+            if ($total >= $batas) {
+                $capai = $batas;
+                break;
+            }
+        }
+
+        DB::transaction(function () use ($kanalId, $capai): void {
+            // Kanal bisa terhapus sejak angkanya dibaca.
+            $kanal = Kanal::lockForUpdate()->find($kanalId);
+
+            if ($kanal === null) {
+                return;
+            }
+
+            $catatan = $kanal->tonggak_subscriber;
+
+            if ($catatan !== null && $capai <= $catatan) {
+                return;
+            }
+
+            $kanal->tonggak_subscriber = $capai;
+            $kanal->save();
+
+            if ($catatan !== null) {
+                $this->notifikasi->buat(Notifikasi::TONGGAK_SUBSCRIBER, "tonggak:{$kanalId}:{$capai}", ['jumlah' => $capai], $kanalId);
+            }
+        });
+    }
+
     /**
      * Satu email berisi semua pengingat yang belum diemail, paling banyak sekali per hari lokal.
      * false bila email gagal dikirim.
@@ -183,12 +289,12 @@ class LayananPengingat
      * Isi email dari keadaan saat ini: yang sudah selesai, batal, lewat, atau berubah dibuang.
      *
      * @param  Collection<int, Notifikasi>  $notifikasi
-     * @return array{array{upload: array{hari: int, terakhir: string}|null, jadwal: list<array{judul: string, tanggal: string, sisa: int}>, tahap: list<array{judul: string, tahap: string, tenggat: string}>, ide: list<array{judul: string, hari: int}>}, list<int>}
+     * @return array{array{upload: array{hari: int, terakhir: string}|null, jadwal: list<array{judul: string, tanggal: string, sisa: int}>, tahap: list<array{judul: string, tahap: string, tenggat: string}>, ide: list<array{judul: string, hari: int}>, momen: list<array{nama: string, tanggal: string, lagi: int, perkiraan: bool}>, target: array{periode: string, jumlah: int, terbit: int, sampai: string}|null, tonggak: list<int>}, list<int>}
      */
     private function susun(Collection $notifikasi, CarbonImmutable $hariIni): array
     {
-        $upload = null;
-        $jadwal = $tahap = $ide = [];
+        $upload = $target = null;
+        $jadwal = $tahap = $ide = $momen = $tonggak = [];
         $dipakai = [];
 
         foreach ($notifikasi as $n) {
@@ -227,6 +333,32 @@ class LayananPengingat
                 }
 
                 $tahap[] = ['judul' => $item->judul, 'tahap' => $baris->tahap, 'tenggat' => $baris->tenggat];
+            } elseif ($n->jenis === Notifikasi::MOMEN_DEKAT) {
+                // Harus masih ada di daftar dengan tanggal yang sama: tanggal perkiraan bisa dikoreksi.
+                $baris = collect(LayananMomen::semua())->first(fn (array $m): bool => $m['nama'] === ($data['nama'] ?? null)
+                    && $m['tanggal'] === ($data['tanggal'] ?? null));
+
+                if (! Pengaturan::aktif()->ingatkan_momen || $baris === null || $baris['tanggal'] < $hariIni->toDateString()) {
+                    continue;
+                }
+
+                $momen[] = [
+                    'nama' => $baris['nama'],
+                    'tanggal' => $baris['tanggal'],
+                    'lagi' => (int) $hariIni->diffInDays(CarbonImmutable::parse($baris['tanggal'])),
+                    'perkiraan' => $baris['perkiraan'],
+                ];
+            } elseif ($n->jenis === Notifikasi::TARGET_BELUM) {
+                $t = $this->sasaran->berjalan($hariIni);
+
+                if ($t === null || $t['periode'] !== ($data['periode'] ?? null) || $t['sampai'] !== ($data['sampai'] ?? null)
+                    || $t['terbit'] >= $t['jumlah']) {
+                    continue;
+                }
+
+                $target = ['periode' => $t['periode'], 'jumlah' => $t['jumlah'], 'terbit' => $t['terbit'], 'sampai' => $t['sampai']];
+            } elseif ($n->jenis === Notifikasi::TONGGAK_SUBSCRIBER) {
+                $tonggak[] = (int) ($data['jumlah'] ?? 0);
             } else {
                 $baris = Ide::find($data['ide_id'] ?? 0);
 
@@ -242,7 +374,12 @@ class LayananPengingat
             $dipakai[] = $n->id;
         }
 
-        return [['upload' => $upload, 'jadwal' => array_values($jadwal), 'tahap' => $tahap, 'ide' => $ide], $dipakai];
+        usort($momen, fn (array $a, array $b): int => $a['tanggal'] <=> $b['tanggal']);
+
+        return [[
+            'upload' => $upload, 'jadwal' => array_values($jadwal), 'tahap' => $tahap, 'ide' => $ide,
+            'momen' => $momen, 'target' => $target, 'tonggak' => $tonggak,
+        ], $dipakai];
     }
 
     /** Klip dan bagikan menunggu episode terbit, tahap lain menunggu episode dijadwalkan. */
