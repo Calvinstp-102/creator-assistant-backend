@@ -14,6 +14,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Persiapan dan angka satu episode (item kalender).
@@ -63,6 +64,11 @@ class EpisodeController extends Controller
             ]);
 
             if (isset($isian['tenggat'])) {
+                // Klip dan bagikan memang sesudah terbit.
+                if (isset(TahapPersiapan::SEBELUM_TAYANG[$tahap]) && $item->jadwal_pada !== null && $isian['tenggat'] > $item->jadwal_pada) {
+                    throw ValidationException::withMessages(['tenggat' => 'Tenggat tidak boleh sesudah tanggal jadwal.']);
+                }
+
                 $baris->tenggat = $isian['tenggat'];
             }
 
