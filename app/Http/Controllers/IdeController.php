@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Isolasi\PenggunaAktif;
+use App\Layanan\KunciInduk;
 use App\Models\Ide;
 use App\Models\KalenderItem;
 use App\Models\Notifikasi;
@@ -55,12 +57,16 @@ class IdeController extends Controller
     {
         $isian = $this->isian($request, ['required']);
 
-        $ide = Ide::create([
-            'judul' => $isian['judul'],
-            'catatan' => $isian['catatan'] ?? null,
-            'status' => Ide::AKTIF,
-            'disentuh_pada' => now(),
-        ]);
+        $ide = DB::transaction(function () use ($isian): Ide {
+            KunciInduk::wajibAkun(app(PenggunaAktif::class)->id());
+
+            return Ide::create([
+                'judul' => $isian['judul'],
+                'catatan' => $isian['catatan'] ?? null,
+                'status' => Ide::AKTIF,
+                'disentuh_pada' => now(),
+            ]);
+        });
 
         return $this->sukses($ide->ringkas(), 201);
     }
@@ -68,7 +74,7 @@ class IdeController extends Controller
     public function ubah(string $id, Request $request): JsonResponse
     {
         $ide = DB::transaction(function () use ($id, $request): Ide {
-            $ide = Ide::lockForUpdate()->findOrFail((int) $id);
+            $ide = Ide::where('uuid', $id)->lockForUpdate()->firstOrFail();
             Gate::authorize('update', $ide);
 
             $ide->fill($this->isian($request, ['sometimes', 'required']));
@@ -83,7 +89,7 @@ class IdeController extends Controller
 
     public function hapus(string $id): Response
     {
-        $ide = Ide::findOrFail((int) $id);
+        $ide = Ide::where('uuid', $id)->firstOrFail();
         Gate::authorize('delete', $ide);
 
         // Ide dulu: menunggu pengingat yang sedang menguncinya, lalu notifikasinya (memuat judul) ikut terhapus.
@@ -113,7 +119,8 @@ class IdeController extends Controller
     {
         // Dikunci: dua permintaan bersamaan tidak membuat dua episode.
         $item = DB::transaction(function () use ($id, $request): KalenderItem {
-            $ide = Ide::lockForUpdate()->findOrFail((int) $id);
+            KunciInduk::wajibAkun(app(PenggunaAktif::class)->id());
+            $ide = Ide::where('uuid', $id)->lockForUpdate()->firstOrFail();
             Gate::authorize('update', $ide);
 
             $jadwal = $request->validate(
