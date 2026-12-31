@@ -11,6 +11,7 @@ use App\Models\RingkasanPeriode;
 use App\Models\RingkasanVideo;
 use App\Models\Video;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Str;
 
 /**
  * Alat baca saja untuk chat. Kanal dan pengguna datang dari sesi, tidak pernah dari argumen model;
@@ -58,7 +59,7 @@ class AlatChat
             [
                 'name' => 'detail_video',
                 'description' => 'Satu video milik pengguna beserta angkanya untuk periode 7, 28, dan 90 hari. id diambil dari daftar_video.',
-                'inputSchema' => $objek(['id' => ['type' => 'integer']], ['id']),
+                'inputSchema' => $objek(['id' => ['type' => 'string']], ['id']),
             ],
             [
                 'name' => 'jadwal_konten',
@@ -158,7 +159,7 @@ class AlatChat
     private function detailVideo(Kanal $kanal, mixed $id, string $zona): array
     {
         // Video orang lain tidak lolos scope pengguna: jawabannya sama dengan tidak ada.
-        $video = is_int($id) ? Video::where('kanal_id', $kanal->id)->whereKey($id)->first() : null;
+        $video = is_string($id) && Str::isUuid($id) ? Video::where('kanal_id', $kanal->id)->where('uuid', $id)->first() : null;
 
         if ($video === null) {
             return $this->hasil(['galat' => 'tidak ditemukan']);
@@ -184,7 +185,7 @@ class AlatChat
 
         return $this->hasil(
             $this->konteks($zona, $sampai, $this->kecukupanVideo($kanal, 28, 1)) + [
-                'id' => $video->getKey(),
+                'id' => $video->getAttribute('uuid'),
                 'judul' => $judul,
                 'tanggal_terbit' => $this->tanggal($video->getAttribute('terbit_pada'), $zona),
                 'durasi_detik' => $video->getAttribute('durasi'),
