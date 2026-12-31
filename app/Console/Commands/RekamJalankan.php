@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Isolasi\PenggunaAktif;
+use App\Layanan\LayananKanal;
 use App\Layanan\LayananRekam;
 use App\Models\Kanal;
 use App\Models\RekamJalan;
@@ -15,10 +16,15 @@ class RekamJalankan extends Command
 
     protected $description = 'Merekam angka kanal aktif yang belum direkam hari ini';
 
-    public function handle(PenggunaAktif $pengguna, LayananRekam $layanan): int
+    public function handle(PenggunaAktif $pengguna, LayananRekam $layanan, LayananKanal $kanal): int
     {
         // Kunci kedaluwarsa sendiri bila proses mati di tengah jalan.
-        $hasil = Cache::lock('rekam:jalan', 3600)->get(fn (): int => $this->rekamSemua($pengguna, $layanan));
+        $hasil = Cache::lock('rekam:jalan', 3600)->get(function () use ($pengguna, $layanan, $kanal): int {
+            // Dulu, supaya yang baru terputus di jalan ini tidak langsung dicoba dua kali.
+            $this->kirimEmailTertunda($pengguna, $kanal);
+
+            return $this->rekamSemua($pengguna, $layanan);
+        });
 
         if ($hasil === false) {
             $this->info('Rekaman lain sedang berjalan.');
@@ -27,6 +33,17 @@ class RekamJalankan extends Command
         }
 
         return (int) $hasil;
+    }
+
+    private function kirimEmailTertunda(PenggunaAktif $pengguna, LayananKanal $layanan): void
+    {
+        $pemilik = Kanal::withoutGlobalScope('pengguna')->where('status', Kanal::TERPUTUS)->distinct()->pluck('user_id');
+
+        foreach ($pemilik as $userId) {
+            $pengguna->sebagai((int) $userId, function () use ($layanan): void {
+                Kanal::where('status', Kanal::TERPUTUS)->orderBy('id')->get()->each($layanan->emailTerputus(...));
+            });
+        }
     }
 
     private function rekamSemua(PenggunaAktif $pengguna, LayananRekam $layanan): int
