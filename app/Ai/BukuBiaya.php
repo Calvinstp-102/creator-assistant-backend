@@ -15,6 +15,11 @@ class BukuBiaya
 {
     public const CHAT = 'chat';
 
+    public const DRAF = 'draf';
+
+    /** Tujuan yang berbagi satu kuota pesan. */
+    private const BERKUOTA = [self::CHAT, self::DRAF];
+
     /** Ruang nama kunci advisory untuk kuota. */
     private const KUNCI_KUOTA = 4201;
 
@@ -81,7 +86,7 @@ class BukuBiaya
     /**
      * Menahan biaya sebelum memanggil model. null bila salah satu batas akan terlewati.
      *
-     * @throws KuotaHabis hanya untuk tujuan chat
+     * @throws KuotaHabis hanya untuk tujuan chat dan draf
      */
     public function pesan(int $userId, int $biaya, string $tujuan = 'laporan'): ?int
     {
@@ -102,7 +107,7 @@ class BukuBiaya
                 $muat = $muat && $ada !== null && (int) $ada->dipesan + (int) $ada->terpakai + $biaya <= $batas;
             }
 
-            if ($tujuan === self::CHAT) {
+            if (in_array($tujuan, self::BERKUOTA, true)) {
                 // Baris anggaran berganti tiap bulan UTC; kuota dihitung menurut zona pengguna.
                 DB::select('select pg_advisory_xact_lock(?, ?)', [self::KUNCI_KUOTA, $userId]);
 
@@ -134,7 +139,7 @@ class BukuBiaya
     }
 
     /**
-     * Pesan chat terpakai hari dan bulan ini menurut zona pengguna. Dibaca dari buku biaya,
+     * Pesan chat dan draf terpakai hari dan bulan ini menurut zona pengguna. Dibaca dari buku biaya,
      * jadi menghapus percakapan tidak mengembalikan kuota.
      *
      * @return array{harian: array{terpakai: int, batas: int}, bulanan: array{terpakai: int, batas: int}}
@@ -144,7 +149,7 @@ class BukuBiaya
         $kini = CarbonImmutable::now((string) DB::table('users')->where('id', $userId)->value('zona_waktu'));
         $terpakai = fn (CarbonImmutable $sejak): int => DB::table('pemakaian_ai')
             ->where('user_id', $userId)
-            ->where('tujuan', self::CHAT)
+            ->whereIn('tujuan', self::BERKUOTA)
             ->where('created_at', '>=', $sejak->utc()->toDateTimeString())
             // Gagal tanpa biaya: pengguna tidak mendapat apa-apa.
             ->whereNot(fn (Builder $k) => $k->where('status', 'gagal')->where('biaya_mikro_usd', 0))
