@@ -25,23 +25,23 @@ class PenyediaAnthropic implements PenyediaAi
         return (string) config('ai.kunci') !== '';
     }
 
-    public function hasilkan(string $sistem, string $isi, ?int $maksToken = null): JawabanAi
+    public function hasilkan(string $sistem, string $isi, ?int $maksToken = null, ?int $batasWaktu = null): JawabanAi
     {
-        return $this->kirim($sistem, [['role' => 'user', 'content' => $isi]], [], $maksToken)->jawaban;
+        return $this->kirim($sistem, [['role' => 'user', 'content' => $isi]], [], $maksToken, $batasWaktu)->jawaban;
     }
 
     /** Chat: diulang sekali hanya bila permintaan pasti belum terkirim, jadi tidak tertagih dua kali. */
-    public function putaran(string $sistem, array $pesan, array $alat, ?int $maksToken = null): PutaranAi
+    public function putaran(string $sistem, array $pesan, array $alat, ?int $maksToken = null, ?int $batasWaktu = null): PutaranAi
     {
         // try-catch: percobaan ulang; narasi laporan (hasilkan) tidak lewat sini.
         try {
-            return $this->kirim($sistem, $pesan, $alat, $maksToken);
+            return $this->kirim($sistem, $pesan, $alat, $maksToken, $batasWaktu);
         } catch (GalatAi $e) {
             if (! $e->belumTerkirim) {
                 throw $e;
             }
 
-            return $this->kirim($sistem, $pesan, $alat, $maksToken);
+            return $this->kirim($sistem, $pesan, $alat, $maksToken, $batasWaktu);
         }
     }
 
@@ -49,7 +49,7 @@ class PenyediaAnthropic implements PenyediaAi
      * @param  list<array<string, mixed>>  $pesan
      * @param  list<array<string, mixed>>  $alat
      */
-    private function kirim(string $sistem, array $pesan, array $alat, ?int $maksToken): PutaranAi
+    private function kirim(string $sistem, array $pesan, array $alat, ?int $maksToken, ?int $batasWaktu): PutaranAi
     {
         // try-catch: galat diringkas jadi "mungkin tertagih atau tidak" untuk pembukuan biaya.
         try {
@@ -59,7 +59,7 @@ class PenyediaAnthropic implements PenyediaAi
                 baseUrl: (string) config('ai.alamat'),
                 requestOptions: [
                     'transporter' => $this->pengirim
-                        ?? new GuzzleClient(['timeout' => (float) config('ai.batas_waktu'), 'connect_timeout' => 5]),
+                        ?? new GuzzleClient(['timeout' => (float) ($batasWaktu ?? config('ai.batas_waktu')), 'connect_timeout' => 5]),
                     'maxRetries' => (int) config('ai.percobaan_ulang'),
                 ],
             );
