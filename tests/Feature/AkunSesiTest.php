@@ -78,7 +78,7 @@ class AkunSesiTest extends TestCase
 
         $this->postJson('/api/login', ['email' => 'A@Example.com', 'sandi' => 'password'])
             ->assertOk()
-            ->assertJsonPath('data.id', $user->id);
+            ->assertJsonPath('data.id', $this->uuid('users', $user->id));
         $this->getJson('/api/saya')->assertOk()->assertJsonPath('data.email', 'a@example.com');
         $this->postJson('/api/logout')->assertNoContent();
         $this->assertGuest();
@@ -166,7 +166,7 @@ class AkunSesiTest extends TestCase
             'saya' => ['GET', '/api/saya'],
             'hapus akun' => ['DELETE', '/api/akun'],
             'daftar kanal' => ['GET', '/api/kanal'],
-            'putus kanal' => ['DELETE', '/api/kanal/1'],
+            'putus kanal' => ['DELETE', '/api/kanal/01a00000-0000-7000-8000-000000000000'],
         ];
     }
 
