@@ -10,7 +10,7 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int $user_id
  * @property string $jenis
- * @property array<string, int|string> $data
+ * @property array<string, int|string|bool> $data
  * @property Carbon|null $dibaca_pada
  * @property Carbon $dibuat_pada
  */
@@ -30,8 +30,17 @@ class Notifikasi extends Model
 
     public const IDE_LAMA = 'ide_lama';
 
+    public const MOMEN_DEKAT = 'momen_dekat';
+
+    public const TARGET_BELUM = 'target_belum';
+
+    public const TONGGAK_SUBSCRIBER = 'tonggak_subscriber';
+
     /** Jenis yang dikirim lewat email pengingat gabungan. */
-    public const PENGINGAT = [self::LAMA_TIDAK_UPLOAD, self::JADWAL_DEKAT, self::TAHAP_TENGGAT, self::IDE_LAMA];
+    public const PENGINGAT = [
+        self::LAMA_TIDAK_UPLOAD, self::JADWAL_DEKAT, self::TAHAP_TENGGAT, self::IDE_LAMA,
+        self::MOMEN_DEKAT, self::TARGET_BELUM, self::TONGGAK_SUBSCRIBER,
+    ];
 
     /** Lebih tua dari ini tidak lagi diemail. */
     public const HARI_MASIH_DIEMAIL = 3;
