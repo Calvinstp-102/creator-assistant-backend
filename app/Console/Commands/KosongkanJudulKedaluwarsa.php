@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Isolasi\PenggunaAktif;
+use App\Layanan\LayananHapus;
 use App\Models\Kanal;
 use App\Models\LaporanMingguan;
 use App\Models\Percakapan;
@@ -17,7 +18,7 @@ class KosongkanJudulKedaluwarsa extends Command
 
     protected $description = 'Mengosongkan judul kanal, metadata video, dan narasi laporan, serta menghapus chat yang lewat batas simpan';
 
-    public function handle(PenggunaAktif $pengguna): int
+    public function handle(PenggunaAktif $pengguna, LayananHapus $hapus): int
     {
         $batas = now()->subDays(Kanal::HARI_SIMPAN_JUDUL);
         $lewat = fn (Builder $kueri) => $kueri->where('judul_diambil_pada', '<=', $batas);
@@ -47,9 +48,11 @@ class KosongkanJudulKedaluwarsa extends Command
         $jumlahNarasi = 0;
         $jumlahPesan = 0;
         foreach ($pemilik as $userId) {
-            $pengguna->sebagai((int) $userId, function () use ($lewat, $videoLewat, $narasiLewat, $pesanLewat, $percakapanLama, $judulLewat, &$jumlah, &$jumlahVideo, &$jumlahNarasi, &$jumlahPesan): void {
+            $pengguna->sebagai((int) $userId, function () use ($hapus, $lewat, $videoLewat, $narasiLewat, $pesanLewat, $percakapanLama, $judulLewat, &$jumlah, &$jumlahVideo, &$jumlahNarasi, &$jumlahPesan): void {
                 $jumlahPesan += Pesan::where($pesanLewat)->delete();
-                Percakapan::where($percakapanLama)->delete();
+                foreach (Percakapan::where($percakapanLama)->pluck('id') as $id) {
+                    $hapus->percakapan((int) $id, $percakapanLama);
+                }
                 Percakapan::where($judulLewat)->update(['judul' => null, 'judul_pada' => null]);
                 $jumlahNarasi += LaporanMingguan::where($narasiLewat)->update(['narasi' => null]);
                 $jumlah += Kanal::where($lewat)->update(['judul' => null, 'judul_diambil_pada' => null]);
