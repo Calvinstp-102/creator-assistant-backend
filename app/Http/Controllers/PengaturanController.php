@@ -21,7 +21,14 @@ class PengaturanController extends Controller
             'email_laporan' => ['required', 'boolean'],
             'email_pengingat' => ['required', 'boolean'],
             'email_kanal_terputus' => ['required', 'boolean'],
+            // present: null (target mati) harus dikirim terang-terangan.
+            'target_jumlah' => ['present', 'nullable', 'integer', 'min:1', 'max:31'],
+            'target_periode' => ['required', 'string', 'in:minggu,bulan'],
+            'ingatkan_momen' => ['required', 'boolean'],
         ], [
+            'target_jumlah.*' => 'Target harus 1 sampai 31, atau kosong.',
+            'target_periode.*' => 'Periode target harus minggu atau bulan.',
+            'ingatkan_momen.*' => 'Sakelar pengingat momen wajib diisi.',
             'hari_tanpa_upload.*' => 'Ambang hari harus 1 sampai 365.',
             'email_laporan.*' => 'Sakelar email laporan wajib diisi.',
             'email_pengingat.*' => 'Sakelar email pengingat wajib diisi.',
@@ -36,6 +43,9 @@ class PengaturanController extends Controller
                 'email_laporan' => (bool) $isian['email_laporan'],
                 'email_pengingat' => (bool) $isian['email_pengingat'],
                 'email_kanal_terputus' => (bool) $isian['email_kanal_terputus'],
+                'target_jumlah' => $isian['target_jumlah'] === null ? null : (int) $isian['target_jumlah'],
+                'target_periode' => $isian['target_periode'],
+                'ingatkan_momen' => (bool) $isian['ingatkan_momen'],
             ]],
             ['user_id'],
             array_keys(Pengaturan::BAWAAN),
@@ -45,7 +55,7 @@ class PengaturanController extends Controller
     }
 
     /**
-     * @return array<string, int|bool>
+     * @return array<string, int|bool|string|null>
      */
     private function isi(Pengaturan $p): array
     {
@@ -54,6 +64,9 @@ class PengaturanController extends Controller
             'email_laporan' => $p->email_laporan,
             'email_pengingat' => $p->email_pengingat,
             'email_kanal_terputus' => $p->email_kanal_terputus,
+            'target_jumlah' => $p->target_jumlah,
+            'target_periode' => $p->target_periode,
+            'ingatkan_momen' => $p->ingatkan_momen,
         ];
     }
 }
