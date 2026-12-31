@@ -386,6 +386,9 @@ class IrisanEnamATest extends TestCase
     {
         $a = $this->pengguna();
         $migrasi = require database_path('migrations/2026_12_30_000020_irisan_6a.php');
+        // draf_episode bergantung pada kunci yang dibuat migrasi ini: dibatalkan dulu, seperti urutan rollback.
+        $draf = require database_path('migrations/2026_12_31_000023_create_draf_episode_table.php');
+        $draf->down();
         $migrasi->down();
         foreach (['jadwal_dekat', 'lama_tidak_upload', 'kanal_terputus'] as $jenis) {
             DB::table('notifikasi')->insert([
