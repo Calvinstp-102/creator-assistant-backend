@@ -4,6 +4,7 @@ namespace App\Layanan;
 
 use App\Isolasi\PenggunaAktif;
 use App\Models\Notifikasi;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Semua method bekerja atas pengguna aktif.
@@ -19,13 +20,20 @@ class LayananNotifikasi
      */
     public function buat(string $jenis, string $kunci, array $data, ?int $kanalId = null): bool
     {
-        return Notifikasi::query()->insertOrIgnore([
-            'user_id' => $this->pengguna->id(),
-            'kanal_id' => $kanalId,
-            'jenis' => $jenis,
-            'data' => json_encode($data, JSON_THROW_ON_ERROR),
-            'kunci_dedup' => $kunci,
-            'dibuat_pada' => now(),
-        ]) === 1;
+        return DB::transaction(function () use ($jenis, $kunci, $data, $kanalId): bool {
+            // Akun atau kanalnya bisa sudah dihapus.
+            if (! KunciInduk::akun($this->pengguna->id()) || ($kanalId !== null && ! KunciInduk::kanal($kanalId))) {
+                return false;
+            }
+
+            return Notifikasi::query()->insertOrIgnore([
+                'user_id' => $this->pengguna->id(),
+                'kanal_id' => $kanalId,
+                'jenis' => $jenis,
+                'data' => json_encode($data, JSON_THROW_ON_ERROR),
+                'kunci_dedup' => $kunci,
+                'dibuat_pada' => now(),
+            ]) === 1;
+        });
     }
 }
