@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Layanan\Tanggal;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
@@ -24,7 +25,7 @@ class LaporanMingguanSurat extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: "Laporan mingguan {$this->minggu} sampai {$this->sampai}");
+        return new Envelope(subject: 'Laporan mingguan '.Tanggal::indonesia($this->minggu).' sampai '.Tanggal::indonesia($this->sampai));
     }
 
     public function content(): Content
