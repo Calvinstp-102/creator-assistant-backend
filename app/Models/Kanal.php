@@ -26,7 +26,7 @@ use Illuminate\Support\Carbon;
 #[Hidden(['refresh_token'])]
 class Kanal extends Model
 {
-    use MilikPengguna;
+    use BerUuid, MilikPengguna;
 
     public const AKTIF = 'aktif';
 
