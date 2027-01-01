@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Ai\GalatAi;
 use App\Ai\PenyediaAnthropic;
 use App\Http\Controllers\Tanya\Helper\AlatChat;
+use App\Models\Akun\User;
 use Closure;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ConnectException;
@@ -13,12 +14,15 @@ use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /** HTTP tiruan: tidak ada yang keluar dari mesin. */
 class PenyediaAnthropicTest extends TestCase
 {
+    use RefreshDatabase;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -65,6 +69,8 @@ class PenyediaAnthropicTest extends TestCase
             $balasan('end_turn', [['type' => 'text', 'text' => 'Selesai.']]),
         ]);
         $penyedia = $this->penyedia($mock);
+        // Daftar alat mengikuti sakelar modul pengguna.
+        $this->actingAs(User::factory()->create());
         $alat = app(AlatChat::class)->definisi();
         $pesan = [['role' => 'user', 'content' => 'isi']];
 
