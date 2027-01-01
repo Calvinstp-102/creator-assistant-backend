@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Mail\KanalTerputus;
 use App\Mail\LaporanMingguanSurat;
 use App\Mail\PengingatGabungan;
-use App\Models\User;
+use App\Models\Akun\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Carbon;
