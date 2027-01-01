@@ -32,7 +32,7 @@ class HapusDanUuidTest extends TestCase
     private const BERPEMILIK = [
         'kanal', 'video', 'statistik_kanal_harian', 'statistik_video_harian', 'ringkasan_periode', 'ringkasan_video',
         'rekam_jalan', 'laporan_mingguan', 'notifikasi', 'percakapan', 'pesan', 'kalender_item', 'tahap_persiapan',
-        'draf_episode', 'ide', 'rencana_mingguan', 'pengaturan', 'anggaran_ai', 'pemakaian_ai',
+        'draf_episode', 'ide', 'rencana_mingguan', 'pengaturan', 'susunan_widget', 'anggaran_ai', 'pemakaian_ai',
     ];
 
     /** Kolom berakhiran _id yang bukan penunjuk ke tabel lain => alasan. */
@@ -328,6 +328,7 @@ class HapusDanUuidTest extends TestCase
         }
 
         DB::table('pengaturan')->insert($u);
+        DB::table('susunan_widget')->insert($u + ['isi' => '[]']);
         DB::table('anggaran_ai')->insert($u + ['cakupan' => 'pengguna', 'bulan' => '2026-12-01']);
         DB::table('pemakaian_ai')->insert($u + [
             'bulan' => '2026-12-01', 'tujuan' => 'chat', 'model' => 'm', 'biaya_mikro_usd' => 1, 'status' => 'selesai',
