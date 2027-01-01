@@ -1,13 +1,14 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Episode;
 
+use App\Http\Controllers\Umum\Controller;
+use App\Http\Controllers\Umum\Helper\KunciInduk;
 use App\Isolasi\PenggunaAktif;
-use App\Layanan\KunciInduk;
-use App\Models\Ide;
-use App\Models\KalenderItem;
-use App\Models\Notifikasi;
-use App\Models\RencanaMingguan;
+use App\Models\Episode\Ide;
+use App\Models\Laporan\Notifikasi;
+use App\Models\Rencana\KalenderItem;
+use App\Models\Rencana\RencanaMingguan;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
