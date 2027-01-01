@@ -2,7 +2,7 @@
 
 namespace App\Ai\Uji;
 
-use App\Models\User;
+use App\Models\Akun\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
