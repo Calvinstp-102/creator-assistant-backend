@@ -2,19 +2,19 @@
 
 namespace Tests\Feature;
 
-use App\Ai\AlatChat;
 use App\Ai\BukuBiaya;
 use App\Ai\GalatAi;
 use App\Ai\JawabanAi;
 use App\Ai\KuotaHabis;
-use App\Ai\PemeriksaChat;
 use App\Ai\PenyediaTiruan;
 use App\Ai\PutaranAi;
+use App\Http\Controllers\Tanya\Helper\AlatChat;
+use App\Http\Controllers\Tanya\Helper\LayananChat;
+use App\Http\Controllers\Tanya\Helper\PemeriksaChat;
+use App\Http\Controllers\Umum\Helper\LayananHapus;
 use App\Isolasi\PenggunaAktif;
-use App\Layanan\LayananChat;
-use App\Layanan\LayananHapus;
-use App\Models\Kanal;
-use App\Models\User;
+use App\Models\Akun\User;
+use App\Models\Kanal\Kanal;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
