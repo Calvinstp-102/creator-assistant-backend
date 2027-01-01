@@ -27,12 +27,15 @@ class HapusDanUuidTest extends TestCase
         ['percakapan', 'kanal_id', 'kanal'], ['pesan', 'percakapan_id', 'percakapan'], ['statistik_video_harian', 'video_id', 'video'],
         ['ringkasan_video', 'video_id', 'video'], ['kalender_item', 'video_id', 'video'],
         ['tahap_persiapan', 'kalender_item_id', 'kalender_item'], ['draf_episode', 'kalender_item_id', 'kalender_item'],
+        ['modul', 'butuh_id', 'modul'], ['menu', 'induk_id', 'menu'], ['menu', 'modul_id', 'modul'],
+        ['modul_pengguna', 'modul_id', 'modul'],
     ];
 
     private const BERPEMILIK = [
         'kanal', 'video', 'statistik_kanal_harian', 'statistik_video_harian', 'ringkasan_periode', 'ringkasan_video',
         'rekam_jalan', 'laporan_mingguan', 'notifikasi', 'percakapan', 'pesan', 'kalender_item', 'tahap_persiapan',
         'draf_episode', 'ide', 'rencana_mingguan', 'pengaturan', 'susunan_widget', 'anggaran_ai', 'pemakaian_ai',
+        'modul_pengguna',
     ];
 
     /** Kolom berakhiran _id yang bukan penunjuk ke tabel lain => alasan. */
@@ -329,6 +332,7 @@ class HapusDanUuidTest extends TestCase
 
         DB::table('pengaturan')->insert($u);
         DB::table('susunan_widget')->insert($u + ['isi' => '[]']);
+        DB::table('modul_pengguna')->insert($u + ['modul_id' => DB::table('modul')->where('kode', 'tanya')->value('id'), 'aktif' => true]);
         DB::table('anggaran_ai')->insert($u + ['cakupan' => 'pengguna', 'bulan' => '2026-12-01']);
         DB::table('pemakaian_ai')->insert($u + [
             'bulan' => '2026-12-01', 'tujuan' => 'chat', 'model' => 'm', 'biaya_mikro_usd' => 1, 'status' => 'selesai',
