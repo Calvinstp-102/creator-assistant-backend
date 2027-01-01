@@ -6,6 +6,7 @@ use App\Ai\BukuBiaya;
 use App\Ai\GalatAi;
 use App\Ai\PenyediaAi;
 use App\Http\Controllers\Umum\Helper\KunciInduk;
+use App\Http\Controllers\Umum\Helper\Modul;
 use App\Isolasi\PenggunaAktif;
 use App\Models\Akun\Pengaturan;
 use App\Models\Episode\Ide;
@@ -248,7 +249,10 @@ class LayananRencana
      */
     private function masukan(CarbonImmutable $minggu, int $jumlah, array $kosong): array
     {
-        $ide = Ide::where('status', Ide::AKTIF)->orderByDesc('disentuh_pada')->orderByDesc('id')->limit(self::MAKS_IDE)->get();
+        // Bank ide milik modul Episode: mati berarti tidak dikirim ke model.
+        $ide = Modul::aktif('episode')
+            ? Ide::where('status', Ide::AKTIF)->orderByDesc('disentuh_pada')->orderByDesc('id')->limit(self::MAKS_IDE)->get()
+            : new Collection;
         $episode = $this->episode($minggu->subDays(self::HARI_SEKITAR), $minggu->addDays(6 + self::HARI_SEKITAR))
             ->take(self::MAKS_EPISODE);
 
