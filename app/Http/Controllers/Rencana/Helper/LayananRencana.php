@@ -1,16 +1,16 @@
 <?php
 
-namespace App\Layanan;
+namespace App\Http\Controllers\Rencana\Helper;
 
 use App\Ai\BukuBiaya;
 use App\Ai\GalatAi;
-use App\Ai\PemeriksaRencana;
 use App\Ai\PenyediaAi;
+use App\Http\Controllers\Umum\Helper\KunciInduk;
 use App\Isolasi\PenggunaAktif;
-use App\Models\Ide;
-use App\Models\KalenderItem;
-use App\Models\Pengaturan;
-use App\Models\RencanaMingguan;
+use App\Models\Akun\Pengaturan;
+use App\Models\Episode\Ide;
+use App\Models\Rencana\KalenderItem;
+use App\Models\Rencana\RencanaMingguan;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
