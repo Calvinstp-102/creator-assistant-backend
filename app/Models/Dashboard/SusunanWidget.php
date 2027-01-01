@@ -7,7 +7,7 @@ use App\Models\Umum\BerUuid;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Susunan widget halaman Data milik satu pengguna.
+ * Susunan widget Beranda milik satu pengguna.
  *
  * @property list<array<string, mixed>> $isi
  */
