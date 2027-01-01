@@ -41,7 +41,7 @@ class LayananHapus
             foreach ([
                 'pesan', 'percakapan', 'statistik_video_harian', 'ringkasan_video', 'draf_episode', 'tahap_persiapan',
                 'kalender_item', 'video', 'statistik_kanal_harian', 'ringkasan_periode', 'rekam_jalan',
-                'laporan_mingguan', 'notifikasi', 'kanal', 'rencana_mingguan', 'ide', 'pengaturan', 'anggaran_ai',
+                'laporan_mingguan', 'notifikasi', 'kanal', 'rencana_mingguan', 'ide', 'pengaturan', 'susunan_widget', 'anggaran_ai',
             ] as $tabel) {
                 $milik($tabel)->delete();
             }
