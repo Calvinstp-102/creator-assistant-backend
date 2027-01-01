@@ -2,8 +2,8 @@
 
 namespace App\Policies;
 
-use App\Models\KalenderItem;
-use App\Models\User;
+use App\Models\Akun\User;
+use App\Models\Rencana\KalenderItem;
 use Illuminate\Auth\Access\Response;
 
 class KalenderItemPolicy
