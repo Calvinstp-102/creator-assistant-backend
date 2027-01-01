@@ -64,7 +64,7 @@ class ModulTest extends TestCase
     #[DataProvider('modulOpsional')]
     public function test_modul_mati_menjawab_404_dan_yang_lain_tetap(string $modul, array $mati): void
     {
-        config(["modul.{$modul}" => false]);
+        $this->matikan($modul);
         $this->actingAs(User::factory()->create());
 
         foreach (self::CONTOH as $nama => $url) {
@@ -85,7 +85,7 @@ class ModulTest extends TestCase
     #[DataProvider('modulOpsional')]
     public function test_modul_mati_tamu_tetap_401_dan_belum_setuju_tetap_ditolak(string $modul, array $mati): void
     {
-        config(["modul.{$modul}" => false]);
+        $this->matikan($modul);
 
         $this->getJson(self::CONTOH[$modul])->assertUnauthorized();
 
@@ -109,24 +109,80 @@ class ModulTest extends TestCase
         }
     }
 
+    /** Rute baru wajib ber-sakelar, atau masuk daftar pengecualian ini dengan sengaja. */
+    public function test_semua_rute_bersakelar_kecuali_yang_wajib_dan_publik(): void
+    {
+        $tanpa = [];
+
+        foreach (app('router')->getRoutes()->getRoutes() as $rute) {
+            $sakelar = array_filter($rute->gatherMiddleware(), fn ($m): bool => is_string($m) && str_starts_with($m, 'modul:'));
+
+            if (str_starts_with($rute->uri(), 'api/') && $sakelar === []) {
+                $tanpa[] = substr($rute->uri(), 4);
+            }
+        }
+
+        $tanpa = array_values(array_unique($tanpa));
+        sort($tanpa);
+
+        $this->assertSame([
+            // Publik dan akun.
+            'akun', 'csrf',
+            // Sakelar modul sendiri dan kelolanya.
+            'kanal', 'kanal/oauth/kembali', 'kanal/oauth/mulai', 'kanal/{id}',
+            'kelola/menu', 'kelola/menu/urutan', 'kelola/menu/{id}', 'kelola/modul', 'kelola/modul/{id}',
+            'kesehatan', 'login', 'logout', 'modul', 'modul/{id}', 'pengaturan', 'persetujuan', 'sandi', 'saya',
+            'undangan/terima',
+        ], $tanpa);
+    }
+
+    public function test_kalender_tanpa_tahap_saat_episode_mati(): void
+    {
+        $this->travelTo('2026-12-31 03:00:00');
+        $user = User::factory()->create();
+        // Jadwalnya belum lewat; hanya tenggat tahapnya.
+        $item = DB::table('kalender_item')->insertGetId([
+            'user_id' => $user->id, 'judul' => 'Tur Dapur', 'status' => 'dijadwalkan', 'jadwal_pada' => '2027-01-05',
+        ]);
+        DB::table('tahap_persiapan')->insert([
+            'user_id' => $user->id, 'kalender_item_id' => $item, 'tahap' => 'riset', 'tenggat' => '2026-12-28', 'daftar_periksa' => '[]',
+        ]);
+        $this->actingAs($user);
+
+        $this->getJson('/api/kalender/bulan?bulan=2027-01')->assertOk()->assertJsonCount(1, 'data.items.0.tahap');
+        $this->getJson('/api/kalender/tertunggak')->assertOk()->assertJsonCount(1, 'data.items');
+
+        $this->matikan('episode');
+
+        $this->getJson('/api/kalender/bulan?bulan=2027-01')->assertOk()->assertJsonPath('data.items.0.tahap', []);
+        $this->getJson('/api/kalender/tertunggak')->assertOk()->assertJsonCount(0, 'data.items');
+    }
+
     public function test_akun_dan_kanal_tidak_bisa_dimatikan(): void
     {
-        config(['modul.akun' => false, 'modul.kanal' => false]);
+        $user = User::factory()->create();
 
+        // Pilihan pengguna yang tersimpan untuk modul wajib pun diabaikan.
+        foreach (DB::table('modul')->whereIn('kode', ['akun', 'kanal'])->pluck('id') as $id) {
+            DB::table('modul_pengguna')->insert(['user_id' => $user->id, 'modul_id' => $id, 'aktif' => false]);
+        }
+
+        $this->actingAs($user);
         $this->assertTrue(Modul::aktif('akun'));
         $this->assertTrue(Modul::aktif('kanal'));
         $this->assertFalse(Modul::aktif('tidak-ada'));
 
-        $this->actingAs(User::factory()->create());
         $this->getJson('/api/saya')->assertOk();
         $this->getJson('/api/kanal')->assertOk();
     }
 
     public function test_perintah_terjadwal_dilewati_dan_tercatat_perintah_hapus_tetap_jalan(): void
     {
-        config([
-            'modul.dashboard' => false, 'modul.laporan' => false, 'modul.tanya' => false,
-            'modul.rencana' => false, 'modul.episode' => false, 'laporan.pengiriman_aktif' => true,
+        config(['laporan.pengiriman_aktif' => true]);
+        $this->matikan('dashboard', 'laporan', 'tanya', 'rencana', 'episode');
+        $user = User::factory()->create();
+        DB::table('kanal')->insert([
+            'user_id' => $user->id, 'youtube_channel_id' => 'UC-uji', 'judul' => 'Kanal uji', 'status' => Kanal::AKTIF,
         ]);
 
         $catatan = '';
@@ -142,13 +198,14 @@ class ModulTest extends TestCase
             $this->assertStringContainsString("{$langkah}: ok", $catatan);
         }
 
-        $this->assertStringContainsString('laporan:kirim: ok (Modul laporan nonaktif, dilewati.)', $catatan);
-        $this->assertStringContainsString('pengingat:jalan: ok (Modul rencana nonaktif, dilewati.)', $catatan);
+        $this->assertStringContainsString('(modul laporan nonaktif, akun dilewati: 1)', $catatan);
+        $this->assertStringContainsString('(modul rencana nonaktif, akun dilewati: 1)', $catatan);
     }
 
     public function test_pengingat_ide_dilewati_saat_episode_mati(): void
     {
-        config(['modul.episode' => false, 'laporan.pengiriman_aktif' => true]);
+        config(['laporan.pengiriman_aktif' => true]);
+        $this->matikan('episode');
         $user = User::factory()->create();
         DB::table('ide')->insert([
             'user_id' => $user->id, 'judul' => 'Ide lama', 'status' => Ide::AKTIF,
@@ -160,7 +217,7 @@ class ModulTest extends TestCase
         $this->assertDatabaseMissing('notifikasi', ['user_id' => $user->id, 'jenis' => Notifikasi::IDE_LAMA]);
         $this->assertDatabaseHas('ide', ['user_id' => $user->id]);
 
-        config(['modul.episode' => true]);
+        DB::table('modul')->where('kode', 'episode')->update(['aktif' => true]);
         $this->assertSame(0, Artisan::call('pengingat:jalan'));
 
         $this->assertDatabaseHas('notifikasi', ['user_id' => $user->id, 'jenis' => Notifikasi::IDE_LAMA]);
@@ -181,5 +238,11 @@ class ModulTest extends TestCase
         foreach ($pasangan as $model => $policy) {
             $this->assertInstanceOf($policy, Gate::getPolicyFor($model), $model);
         }
+    }
+
+    /** Untuk semua akun. */
+    private function matikan(string ...$modul): void
+    {
+        DB::table('modul')->whereIn('kode', $modul)->update(['aktif' => false]);
     }
 }
