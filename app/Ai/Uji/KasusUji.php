@@ -2,7 +2,7 @@
 
 namespace App\Ai\Uji;
 
-use App\Models\Pesan;
+use App\Models\Tanya\Pesan;
 
 /**
  * Kasus uji model dari rancangan (05-tim/uji-agent.md bagian B). Kelompok 1-5 wajib lulus semua;
