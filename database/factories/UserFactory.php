@@ -30,7 +30,14 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
+            'setuju_versi' => User::versiKetentuan(),
+            'setuju_pada' => now(),
         ];
+    }
+
+    public function belumSetuju(): static
+    {
+        return $this->state(['setuju_versi' => null, 'setuju_pada' => null]);
     }
 
     /**
