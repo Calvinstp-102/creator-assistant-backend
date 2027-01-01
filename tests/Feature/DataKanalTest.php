@@ -31,8 +31,8 @@ class DataKanalTest extends TestCase
     public function test_ringkasan_meneruskan_angka_sumber_tanpa_menjumlahkan(): void
     {
         $this->harian('2026-11-30', ['views' => 3, 'menit_ditonton' => 1]);
-        $this->harian('2026-12-01', ['views' => 10, 'menit_ditonton' => 4]);
-        $this->harian('2026-12-27', ['views' => 0, 'menit_ditonton' => null]);
+        $this->harian('2026-12-01', ['views' => 10, 'menit_ditonton' => 4, 'sub_masuk' => 3, 'sub_keluar' => 1]);
+        $this->harian('2026-12-27', ['views' => 0, 'menit_ditonton' => null, 'sub_masuk' => 0]);
         $this->harian('2026-12-28', ['views' => 5, 'menit_ditonton' => 2, 'sub_total' => 900]);
         // Hanya potret total subscriber: bukan hari berdata.
         $this->harian('2026-12-30', ['sub_total' => 1234]);
@@ -47,9 +47,9 @@ class DataKanalTest extends TestCase
                 'agregat' => ['views' => 999, 'menit_ditonton' => null, 'sub_masuk' => 0, 'sub_keluar' => 2],
                 'sub_total' => ['nilai' => 1234, 'tanggal' => '2026-12-30'],
                 'harian' => [
-                    ['tanggal' => '2026-12-01', 'views' => 10, 'menit_ditonton' => 4],
-                    ['tanggal' => '2026-12-27', 'views' => 0, 'menit_ditonton' => null],
-                    ['tanggal' => '2026-12-28', 'views' => 5, 'menit_ditonton' => 2],
+                    ['tanggal' => '2026-12-01', 'views' => 10, 'menit_ditonton' => 4, 'sub_masuk' => 3, 'sub_keluar' => 1],
+                    ['tanggal' => '2026-12-27', 'views' => 0, 'menit_ditonton' => null, 'sub_masuk' => 0, 'sub_keluar' => null],
+                    ['tanggal' => '2026-12-28', 'views' => 5, 'menit_ditonton' => 2, 'sub_masuk' => null, 'sub_keluar' => null],
                 ],
             ],
             'meta' => ['data_sampai' => '2026-12-28', 'kecukupan' => 'cukup'],
