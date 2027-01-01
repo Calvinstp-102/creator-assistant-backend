@@ -3,14 +3,14 @@
 namespace App\Console\Commands;
 
 use App\Ai\BukuBiaya;
-use App\Ai\PemeriksaRencana;
 use App\Ai\PenyediaAi;
 use App\Ai\Uji\KasusRencana;
 use App\Ai\Uji\PenyediaBerbatas;
+use App\Http\Controllers\Rencana\Helper\GalatRencana;
+use App\Http\Controllers\Rencana\Helper\LayananRencana;
+use App\Http\Controllers\Rencana\Helper\PemeriksaRencana;
 use App\Isolasi\PenggunaAktif;
-use App\Layanan\GalatRencana;
-use App\Layanan\LayananRencana;
-use App\Models\RencanaMingguan;
+use App\Models\Rencana\RencanaMingguan;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
