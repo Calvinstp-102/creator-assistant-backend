@@ -1,11 +1,12 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Laporan;
 
-use App\Models\Ide;
-use App\Models\KalenderItem;
-use App\Models\LaporanMingguan;
-use App\Models\Notifikasi;
+use App\Http\Controllers\Umum\Controller;
+use App\Models\Episode\Ide;
+use App\Models\Laporan\LaporanMingguan;
+use App\Models\Laporan\Notifikasi;
+use App\Models\Rencana\KalenderItem;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
