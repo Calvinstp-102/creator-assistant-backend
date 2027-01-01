@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Ai\JawabanAi;
-use App\Layanan\LayananLaporan;
+use App\Http\Controllers\Laporan\Helper\LayananLaporan;
 use App\Mail\LaporanMingguanSurat;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
