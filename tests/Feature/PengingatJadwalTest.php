@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Mail\PengingatGabungan;
-use App\Models\User;
+use App\Models\Akun\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\MailManager;
