@@ -1,15 +1,14 @@
 <?php
 
-namespace App\Layanan;
+namespace App\Http\Controllers\Episode\Helper;
 
 use App\Ai\BukuBiaya;
 use App\Ai\GalatAi;
 use App\Ai\KuotaHabis;
-use App\Ai\PemeriksaDraf;
 use App\Ai\PenyediaAi;
 use App\Isolasi\PenggunaAktif;
-use App\Models\DrafEpisode;
-use App\Models\KalenderItem;
+use App\Models\Episode\DrafEpisode;
+use App\Models\Rencana\KalenderItem;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
