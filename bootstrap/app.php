@@ -1,6 +1,7 @@
 <?php
 
 use App\Exceptions\GalatApi;
+use App\Http\Middleware\PastikanSetuju;
 use App\Http\Middleware\TolakTeksRusak;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -27,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
             AuthenticateSession::class,
             PreventRequestForgery::class,
         ]);
+        $middleware->alias(['setuju' => PastikanSetuju::class]);
         // Tidak ada halaman masuk di backend: tamu dijawab 401.
         $middleware->redirectGuestsTo(fn () => null);
         $middleware->trimStrings(except: ['sandi', 'sandi_lama', 'sandi_baru']);
