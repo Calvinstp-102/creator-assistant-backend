@@ -22,7 +22,7 @@ class AkunSesiTest extends TestCase
         $this->assertSame('baru@example.com', $undangan->email);
         $this->assertSame(hash('sha256', $token), $undangan->token_hash);
 
-        $isian = ['token' => $token, 'nama' => 'Orang Baru', 'sandi' => 'sandi-panjang-1'];
+        $isian = ['token' => $token, 'nama' => 'Orang Baru', 'sandi' => 'sandi-panjang-1', 'setuju' => true];
 
         $this->postJson('/api/undangan/terima', $isian)
             ->assertCreated()
@@ -45,7 +45,7 @@ class AkunSesiTest extends TestCase
         $this->travel(1)->minutes();
 
         foreach ([$token, 'token-asal'] as $coba) {
-            $this->postJson('/api/undangan/terima', ['token' => $coba, 'nama' => 'A', 'sandi' => 'sandi-panjang-1'])
+            $this->postJson('/api/undangan/terima', ['token' => $coba, 'nama' => 'A', 'sandi' => 'sandi-panjang-1', 'setuju' => true])
                 ->assertStatus(422)
                 ->assertExactJson(['kode' => 'validasi_gagal', 'pesan' => 'Undangan tidak berlaku.']);
         }
