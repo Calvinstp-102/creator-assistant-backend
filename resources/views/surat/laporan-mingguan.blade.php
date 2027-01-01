@@ -1,7 +1,7 @@
 @php
     $angka = fn (?int $n): string => $n === null ? '-' : number_format($n, 0, ',', '.');
     $baris = ['views' => 'Penayangan', 'menit_ditonton' => 'Waktu tonton (menit)', 'sub_masuk' => 'Subscriber didapat', 'sub_keluar' => 'Subscriber hilang'];
-    $tanggal = App\Layanan\Tanggal::indonesia(...);
+    $tanggal = App\Http\Controllers\Umum\Helper\Tanggal::indonesia(...);
 @endphp
 Laporan minggu {{ $tanggal($minggu) }} sampai {{ $tanggal($sampai) }} (data YouTube, waktu Pasifik).
 
