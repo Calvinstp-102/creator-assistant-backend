@@ -2,7 +2,7 @@
 
 namespace App\Ai;
 
-use App\Layanan\KunciInduk;
+use App\Http\Controllers\Umum\Helper\KunciInduk;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
