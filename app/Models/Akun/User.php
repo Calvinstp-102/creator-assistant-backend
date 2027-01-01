@@ -1,7 +1,8 @@
 <?php
 
-namespace App\Models;
+namespace App\Models\Akun;
 
+use App\Models\Umum\BerUuid;
 use Closure;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -28,6 +29,13 @@ class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use BerUuid, HasFactory, Notifiable;
+
+    /**
+     * Tebakan bawaan tidak mengenal model di folder modul.
+     *
+     * @var class-string<UserFactory>
+     */
+    protected static $factory = UserFactory::class;
 
     /**
      * Aturan sandi baru (undangan dan ganti sandi). bcrypt hanya membaca 72 byte pertama, jadi batasnya byte.
