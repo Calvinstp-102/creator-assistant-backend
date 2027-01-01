@@ -2,9 +2,9 @@
 
 namespace App\Ai\Uji;
 
-use App\Ai\PemeriksaDraf;
-use App\Models\DrafEpisode;
-use App\Models\User;
+use App\Http\Controllers\Episode\Helper\PemeriksaDraf;
+use App\Models\Akun\User;
+use App\Models\Episode\DrafEpisode;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
