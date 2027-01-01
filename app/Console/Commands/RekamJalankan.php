@@ -2,12 +2,12 @@
 
 namespace App\Console\Commands;
 
+use App\Http\Controllers\Kanal\Helper\LayananKanal;
+use App\Http\Controllers\Kanal\Helper\LayananRekam;
 use App\Isolasi\PenggunaAktif;
-use App\Layanan\LayananKanal;
-use App\Layanan\LayananRekam;
-use App\Models\Kanal;
-use App\Models\RekamJalan;
-use App\Models\User;
+use App\Models\Akun\User;
+use App\Models\Kanal\Kanal;
+use App\Models\Kanal\RekamJalan;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 
