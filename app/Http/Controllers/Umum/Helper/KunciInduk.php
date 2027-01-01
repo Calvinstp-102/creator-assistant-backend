@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Layanan;
+namespace App\Http\Controllers\Umum\Helper;
 
-use App\Models\Kanal;
-use App\Models\User;
+use App\Models\Akun\User;
+use App\Models\Kanal\Kanal;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 /**
