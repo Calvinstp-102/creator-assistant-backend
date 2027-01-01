@@ -1,6 +1,8 @@
 <?php
 
-namespace App\Ai;
+namespace App\Http\Controllers\Rencana\Helper;
+
+use App\Http\Controllers\Tanya\Helper\PemeriksaChat;
 
 /**
  * Memeriksa usul rencana dari model. Butir yang melanggar dibuang; alasan yang memuat angka
