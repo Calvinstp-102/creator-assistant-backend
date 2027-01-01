@@ -1,13 +1,14 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Kanal;
 
 use App\Google\GalatGoogle;
-use App\Layanan\LayananHapus;
-use App\Layanan\LayananKanal;
-use App\Layanan\LayananRekam;
-use App\Models\Kanal;
-use App\Models\RekamJalan;
+use App\Http\Controllers\Kanal\Helper\LayananKanal;
+use App\Http\Controllers\Kanal\Helper\LayananRekam;
+use App\Http\Controllers\Umum\Controller;
+use App\Http\Controllers\Umum\Helper\LayananHapus;
+use App\Models\Kanal\Kanal;
+use App\Models\Kanal\RekamJalan;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
