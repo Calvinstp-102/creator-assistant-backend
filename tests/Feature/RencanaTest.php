@@ -4,11 +4,11 @@ namespace Tests\Feature;
 
 use App\Ai\GalatAi;
 use App\Ai\JawabanAi;
-use App\Ai\PemeriksaRencana;
 use App\Ai\PenyediaTiruan;
 use App\Ai\PutaranAi;
 use App\Ai\Uji\KasusRencana;
-use App\Models\User;
+use App\Http\Controllers\Rencana\Helper\PemeriksaRencana;
+use App\Models\Akun\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
