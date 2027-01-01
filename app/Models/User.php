@@ -6,9 +6,12 @@ use Closure;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
@@ -16,6 +19,8 @@ use Illuminate\Notifications\Notifiable;
  * @property string $email
  * @property string $password
  * @property string $zona_waktu
+ * @property int|null $setuju_versi
+ * @property Carbon|null $setuju_pada
  */
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'remember_token'])]
@@ -38,12 +43,34 @@ class User extends Authenticatable
         }];
     }
 
+    public static function versiKetentuan(): int
+    {
+        return (int) config('persetujuan.versi');
+    }
+
+    public function sudahSetuju(): bool
+    {
+        return $this->setuju_versi === self::versiKetentuan();
+    }
+
     /**
-     * @return array{id: string, nama: string, email: string, zona_waktu: string}
+     * @param  Builder<User>  $kueri
+     */
+    #[Scope]
+    protected function setuju(Builder $kueri): void
+    {
+        $kueri->where('setuju_versi', self::versiKetentuan());
+    }
+
+    /**
+     * @return array{id: string, nama: string, email: string, zona_waktu: string, perlu_setuju: bool, versi_ketentuan: int}
      */
     public function ringkas(): array
     {
-        return ['id' => $this->uuid, 'nama' => $this->name, 'email' => $this->email, 'zona_waktu' => $this->zona_waktu];
+        return [
+            'id' => $this->uuid, 'nama' => $this->name, 'email' => $this->email, 'zona_waktu' => $this->zona_waktu,
+            'perlu_setuju' => ! $this->sudahSetuju(), 'versi_ketentuan' => self::versiKetentuan(),
+        ];
     }
 
     /**
@@ -56,6 +83,8 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'setuju_versi' => 'integer',
+            'setuju_pada' => 'datetime',
         ];
     }
 }
