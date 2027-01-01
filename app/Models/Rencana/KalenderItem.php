@@ -1,8 +1,11 @@
 <?php
 
-namespace App\Models;
+namespace App\Models\Rencana;
 
 use App\Isolasi\MilikPengguna;
+use App\Models\Episode\TahapPersiapan;
+use App\Models\Kanal\Video;
+use App\Models\Umum\BerUuid;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
