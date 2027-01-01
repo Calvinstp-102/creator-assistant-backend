@@ -2,8 +2,8 @@
 
 namespace App\Console\Commands;
 
-use App\Models\Undangan;
-use App\Models\User;
+use App\Models\Akun\Undangan;
+use App\Models\Akun\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
