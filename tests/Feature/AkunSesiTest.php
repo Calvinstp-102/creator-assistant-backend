@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Models\Undangan;
-use App\Models\User;
+use App\Models\Akun\Undangan;
+use App\Models\Akun\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
