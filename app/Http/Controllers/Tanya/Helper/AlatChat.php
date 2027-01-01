@@ -1,15 +1,15 @@
 <?php
 
-namespace App\Ai;
+namespace App\Http\Controllers\Tanya\Helper;
 
-use App\Layanan\LayananData;
-use App\Layanan\LayananRekam;
-use App\Layanan\Tanggal;
-use App\Models\KalenderItem;
-use App\Models\Kanal;
-use App\Models\RingkasanPeriode;
-use App\Models\RingkasanVideo;
-use App\Models\Video;
+use App\Http\Controllers\Dashboard\Helper\LayananData;
+use App\Http\Controllers\Kanal\Helper\LayananRekam;
+use App\Http\Controllers\Umum\Helper\Tanggal;
+use App\Models\Kanal\Kanal;
+use App\Models\Kanal\RingkasanPeriode;
+use App\Models\Kanal\RingkasanVideo;
+use App\Models\Kanal\Video;
+use App\Models\Rencana\KalenderItem;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
 
