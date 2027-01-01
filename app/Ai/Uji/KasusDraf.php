@@ -71,6 +71,7 @@ class KasusDraf
     {
         $user = User::forceCreate([
             'name' => 'Uji Model', 'email' => 'uji-'.Str::random(16).'@contoh.invalid', 'password' => Str::random(32),
+            'setuju_versi' => User::versiKetentuan(), 'setuju_pada' => now(),
         ])->refresh();
         $item = DB::table('kalender_item')->insertGetId(['user_id' => $user->id, 'judul' => $judul, 'status' => 'ide']);
 
