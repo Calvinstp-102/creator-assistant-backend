@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Ai\AlatChat;
 use App\Ai\GalatAi;
 use App\Ai\PenyediaAnthropic;
+use App\Http\Controllers\Tanya\Helper\AlatChat;
 use Closure;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ConnectException;
