@@ -1,18 +1,16 @@
 <?php
 
-namespace App\Layanan;
+namespace App\Http\Controllers\Tanya\Helper;
 
-use App\Ai\AlatChat;
 use App\Ai\BatasBiaya;
 use App\Ai\BukuBiaya;
 use App\Ai\GalatAi;
 use App\Ai\JawabanAi;
 use App\Ai\KuotaHabis;
-use App\Ai\PemeriksaChat;
 use App\Ai\PenyediaAi;
-use App\Models\Kanal;
-use App\Models\Percakapan;
-use App\Models\Pesan;
+use App\Models\Kanal\Kanal;
+use App\Models\Tanya\Percakapan;
+use App\Models\Tanya\Pesan;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
