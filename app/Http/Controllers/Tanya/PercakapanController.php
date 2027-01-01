@@ -1,18 +1,19 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Tanya;
 
 use App\Ai\BatasBiaya;
 use App\Ai\BukuBiaya;
 use App\Ai\GalatAi;
 use App\Ai\KuotaHabis;
 use App\Ai\PenyediaAi;
-use App\Layanan\LayananChat;
-use App\Layanan\LayananHapus;
-use App\Models\Kanal;
-use App\Models\Percakapan;
-use App\Models\Pesan;
-use App\Models\User;
+use App\Http\Controllers\Tanya\Helper\LayananChat;
+use App\Http\Controllers\Umum\Controller;
+use App\Http\Controllers\Umum\Helper\LayananHapus;
+use App\Models\Akun\User;
+use App\Models\Kanal\Kanal;
+use App\Models\Tanya\Percakapan;
+use App\Models\Tanya\Pesan;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
