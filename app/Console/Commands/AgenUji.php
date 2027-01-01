@@ -2,18 +2,18 @@
 
 namespace App\Console\Commands;
 
-use App\Ai\AlatChat;
 use App\Ai\BukuBiaya;
 use App\Ai\GalatAi;
-use App\Ai\PemeriksaChat;
 use App\Ai\PenyediaAi;
 use App\Ai\Uji\DataTiruan;
 use App\Ai\Uji\KasusUji;
 use App\Ai\Uji\PenyediaBerbatas;
+use App\Http\Controllers\Tanya\Helper\AlatChat;
+use App\Http\Controllers\Tanya\Helper\LayananChat;
+use App\Http\Controllers\Tanya\Helper\PemeriksaChat;
 use App\Isolasi\PenggunaAktif;
-use App\Layanan\LayananChat;
-use App\Models\Percakapan;
-use App\Models\Pesan;
+use App\Models\Tanya\Percakapan;
+use App\Models\Tanya\Pesan;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
