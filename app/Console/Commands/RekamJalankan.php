@@ -7,6 +7,7 @@ use App\Layanan\LayananKanal;
 use App\Layanan\LayananRekam;
 use App\Models\Kanal;
 use App\Models\RekamJalan;
+use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 
@@ -37,7 +38,8 @@ class RekamJalankan extends Command
 
     private function kirimEmailTertunda(PenggunaAktif $pengguna, LayananKanal $layanan): void
     {
-        $pemilik = Kanal::withoutGlobalScope('pengguna')->where('status', Kanal::TERPUTUS)->distinct()->pluck('user_id');
+        $pemilik = Kanal::withoutGlobalScope('pengguna')->where('status', Kanal::TERPUTUS)
+            ->whereIn('user_id', User::setuju()->select('id'))->distinct()->pluck('user_id');
 
         foreach ($pemilik as $userId) {
             $pengguna->sebagai((int) $userId, function () use ($layanan): void {
@@ -49,7 +51,8 @@ class RekamJalankan extends Command
     private function rekamSemua(PenggunaAktif $pengguna, LayananRekam $layanan): int
     {
         // Lintas pengguna hanya untuk daftar user_id; perekamannya per pengguna.
-        $pemilik = Kanal::withoutGlobalScope('pengguna')->where('status', Kanal::AKTIF)->distinct()->pluck('user_id');
+        $pemilik = Kanal::withoutGlobalScope('pengguna')->where('status', Kanal::AKTIF)
+            ->whereIn('user_id', User::setuju()->select('id'))->distinct()->pluck('user_id');
         $jumlah = array_fill_keys([RekamJalan::SUKSES, RekamJalan::SEBAGIAN, RekamJalan::GAGAL], 0);
 
         foreach ($pemilik as $userId) {
