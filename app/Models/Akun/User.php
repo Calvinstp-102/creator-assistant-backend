@@ -22,9 +22,10 @@ use Illuminate\Support\Carbon;
  * @property string $zona_waktu
  * @property int|null $setuju_versi
  * @property Carbon|null $setuju_pada
+ * @property bool|null $pengelola null pada instance yang baru dibuat dan belum dimuat ulang
  */
 #[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'pengelola'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -93,6 +94,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'setuju_versi' => 'integer',
             'setuju_pada' => 'datetime',
+            'pengelola' => 'boolean',
         ];
     }
 }
