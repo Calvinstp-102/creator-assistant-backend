@@ -1,17 +1,21 @@
 <?php
 
-namespace App\Layanan;
+namespace App\Http\Controllers\Rencana\Helper;
 
+use App\Http\Controllers\Laporan\Helper\LayananLaporan;
+use App\Http\Controllers\Laporan\Helper\LayananNotifikasi;
+use App\Http\Controllers\Umum\Helper\KunciInduk;
+use App\Http\Controllers\Umum\Helper\Modul;
 use App\Isolasi\PenggunaAktif;
 use App\Mail\PengingatGabungan;
-use App\Models\Ide;
-use App\Models\KalenderItem;
-use App\Models\Kanal;
-use App\Models\Notifikasi;
-use App\Models\Pengaturan;
-use App\Models\StatistikKanalHarian;
-use App\Models\TahapPersiapan;
-use App\Models\User;
+use App\Models\Akun\Pengaturan;
+use App\Models\Akun\User;
+use App\Models\Episode\Ide;
+use App\Models\Episode\TahapPersiapan;
+use App\Models\Kanal\Kanal;
+use App\Models\Kanal\StatistikKanalHarian;
+use App\Models\Laporan\Notifikasi;
+use App\Models\Rencana\KalenderItem;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -243,7 +247,12 @@ class LayananPengingat
             return true;
         }
 
-        $notifikasi = Notifikasi::whereIn('jenis', Notifikasi::PENGINGAT)
+        // Pengingat episode yang tersisa tidak ikut diemail selama modulnya mati.
+        $jenis = Modul::aktif('episode')
+            ? Notifikasi::PENGINGAT
+            : array_diff(Notifikasi::PENGINGAT, [Notifikasi::TAHAP_TENGGAT, Notifikasi::IDE_LAMA]);
+
+        $notifikasi = Notifikasi::whereIn('jenis', $jenis)
             ->whereNull('diemail_pada')
             ->where('dibuat_pada', '>=', now()->subDays(Notifikasi::HARI_MASIH_DIEMAIL))
             ->orderBy('dibuat_pada')->orderBy('id')->get();
