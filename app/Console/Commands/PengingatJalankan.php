@@ -31,8 +31,8 @@ class PengingatJalankan extends Command
                 $layanan->momen(...), $layanan->target(...), $layanan->tonggak(...), $layanan->kirim(...),
             ];
 
-            // Semua pengguna: momen berlaku juga bagi yang belum punya data apa pun.
-            foreach (User::orderBy('id')->pluck('id') as $userId) {
+            // Semua yang sudah setuju: momen berlaku juga bagi yang belum punya data apa pun.
+            foreach (User::setuju()->orderBy('id')->pluck('id') as $userId) {
                 foreach ($semua as $langkah) {
                     // try-catch: satu yang gagal tidak menahan jenis pengingat atau pengguna lain.
                     try {
