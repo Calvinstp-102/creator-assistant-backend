@@ -88,7 +88,7 @@ class PerbaikanQcTest extends TestCase
     {
         Artisan::call('undangan:buat', ['email' => 'baru@example.com']);
         preg_match('~#([0-9a-f]{64})~', Artisan::output(), $cocok);
-        $isian = ['token' => $cocok[1] ?? '', 'nama' => 'A'];
+        $isian = ['token' => $cocok[1] ?? '', 'nama' => 'A', 'setuju' => true];
 
         // 37 huruf, 74 byte.
         $this->postJson('/api/undangan/terima', $isian + ['sandi' => str_repeat('é', 37)])->assertStatus(422);
