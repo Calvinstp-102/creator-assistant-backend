@@ -11,14 +11,11 @@ Route::middleware('sesi')->group(function (): void {
     require __DIR__.'/Akun/publik.php';
     require __DIR__.'/Kanal/oauth.php';
 
-    // Rute modul baru dimuat di sini supaya otomatis terlindung login dan persetujuan (PersetujuanTest).
+    // routes/<Modul>/routes.php dimuat sendiri di sini, jadi otomatis terlindung login dan persetujuan
+    // (PersetujuanTest). Sakelarnya dipasang di berkas modul itu: middleware modul:<kode>.
     Route::middleware(['auth:web', 'setuju'])->group(function (): void {
-        require __DIR__.'/Akun/routes.php';
-        require __DIR__.'/Kanal/routes.php';
-        require __DIR__.'/Dashboard/routes.php';
-        require __DIR__.'/Laporan/routes.php';
-        require __DIR__.'/Rencana/routes.php';
-        require __DIR__.'/Episode/routes.php';
-        require __DIR__.'/Tanya/routes.php';
+        foreach (glob(__DIR__.'/*/routes.php') ?: [] as $berkas) {
+            require $berkas;
+        }
     });
 });
