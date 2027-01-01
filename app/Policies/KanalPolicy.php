@@ -2,8 +2,8 @@
 
 namespace App\Policies;
 
-use App\Models\Kanal;
-use App\Models\User;
+use App\Models\Akun\User;
+use App\Models\Kanal\Kanal;
 use Illuminate\Auth\Access\Response;
 
 class KanalPolicy
