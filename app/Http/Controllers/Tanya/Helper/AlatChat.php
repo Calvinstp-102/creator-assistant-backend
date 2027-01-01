@@ -11,6 +11,7 @@ use App\Models\Kanal\RingkasanVideo;
 use App\Models\Kanal\Video;
 use App\Models\Rencana\KalenderItem;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 
 /**
@@ -108,7 +109,8 @@ class AlatChat
         ];
 
         if ($periode === 7) {
-            $data['harian'] = $r['data']['harian'];
+            // Bahan model tidak ikut bertambah bersama API dashboard (subscriber harian).
+            $data['harian'] = array_map(fn (array $h) => Arr::only($h, ['tanggal', 'views', 'menit_ditonton']), $r['data']['harian']);
         }
 
         return $this->hasil($data, [
