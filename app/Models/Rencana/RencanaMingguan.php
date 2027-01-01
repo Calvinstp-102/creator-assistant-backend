@@ -1,8 +1,10 @@
 <?php
 
-namespace App\Models;
+namespace App\Models\Rencana;
 
 use App\Isolasi\MilikPengguna;
+use App\Models\Episode\Ide;
+use App\Models\Umum\BerUuid;
 use Illuminate\Database\Eloquent\Model;
 
 /**
