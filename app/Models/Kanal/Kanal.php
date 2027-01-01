@@ -1,8 +1,9 @@
 <?php
 
-namespace App\Models;
+namespace App\Models\Kanal;
 
 use App\Isolasi\MilikPengguna;
+use App\Models\Umum\BerUuid;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Model;
