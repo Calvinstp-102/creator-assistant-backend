@@ -118,6 +118,26 @@ class RencanaTest extends TestCase
         $this->actingAs($lain)->getJson('/api/rencana')->assertJsonPath('data.rencana', null)->assertJsonPath('data.sisa_buat', 3);
     }
 
+    public function test_bank_ide_tidak_dikirim_saat_episode_mati(): void
+    {
+        $user = $this->user();
+        $id = $this->ide($user, 'Sambal Matah', 'Catatan rahasia');
+        $this->episode($user, '2026-12-28', 'Tur Dapur');
+        DB::table('modul')->where('kode', 'episode')->update(['aktif' => false]);
+        // Butir yang menunjuk ide yang tidak dikirim dibuang.
+        $this->jawab([$this->butir('2027-01-04', $id), $this->butir('2027-01-06')]);
+
+        $this->actingAs($user)->postJson('/api/rencana')->assertStatus(201)
+            ->assertJsonCount(1, 'data.rencana.usulan')
+            ->assertJsonPath('data.rencana.usulan.0.ide_id', null);
+
+        $isi = $this->ai()->panggilan[0]['isi'];
+        $this->assertSame([], json_decode($isi, true)['bank_ide']);
+        $this->assertStringContainsString('Tur Dapur', $isi);
+        $this->assertStringNotContainsString('Sambal Matah', $isi);
+        $this->assertStringNotContainsString('Catatan rahasia', $isi);
+    }
+
     /** @return array<string, array{int|null, string, int, int}> */
     public static function jumlahUsul(): array
     {
