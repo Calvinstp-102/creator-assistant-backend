@@ -2,9 +2,10 @@
 
 namespace App\Console\Commands;
 
+use App\Http\Controllers\Rencana\Helper\LayananPengingat;
+use App\Http\Controllers\Umum\Helper\Modul;
 use App\Isolasi\PenggunaAktif;
-use App\Layanan\LayananPengingat;
-use App\Models\User;
+use App\Models\Akun\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Throwable;
@@ -17,6 +18,12 @@ class PengingatJalankan extends Command
 
     public function handle(PenggunaAktif $pengguna, LayananPengingat $layanan): int
     {
+        if (! Modul::aktif('rencana')) {
+            $this->info('Modul rencana nonaktif, dilewati.');
+
+            return self::SUCCESS;
+        }
+
         if (! config('laporan.pengiriman_aktif')) {
             $this->info('Pengiriman dimatikan.');
 
@@ -27,7 +34,8 @@ class PengingatJalankan extends Command
             $gagal = 0;
             // kirim paling akhir: mengumpulkan notifikasi yang dibuat langkah sebelumnya.
             $semua = [
-                $layanan->periksa(...), $layanan->jadwal(...), $layanan->tahap(...), $layanan->ide(...),
+                $layanan->periksa(...), $layanan->jadwal(...),
+                ...(Modul::aktif('episode') ? [$layanan->tahap(...), $layanan->ide(...)] : []),
                 $layanan->momen(...), $layanan->target(...), $layanan->tonggak(...), $layanan->kirim(...),
             ];
 
@@ -44,7 +52,8 @@ class PengingatJalankan extends Command
                 }
             }
 
-            $this->info("Pengingat selesai diperiksa, gagal: {$gagal}");
+            $catatan = Modul::aktif('episode') ? '' : ' (modul episode nonaktif: ide dan tahap dilewati)';
+            $this->info("Pengingat selesai diperiksa, gagal: {$gagal}{$catatan}");
 
             return $gagal === 0 ? self::SUCCESS : self::FAILURE;
         });
