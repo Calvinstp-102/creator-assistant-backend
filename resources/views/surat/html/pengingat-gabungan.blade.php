@@ -4,7 +4,7 @@
 
 @section('isi')
 @php
-    $tgl = App\Layanan\Tanggal::indonesia(...);
+    $tgl = App\Http\Controllers\Umum\Helper\Tanggal::indonesia(...);
     $subjudul = 'margin:0 0 6px;padding-top:12px;border-top:2px solid #11130F;font-weight:bold;';
     $daftar = 'margin:0 0 18px;padding-left:20px;';
 @endphp
