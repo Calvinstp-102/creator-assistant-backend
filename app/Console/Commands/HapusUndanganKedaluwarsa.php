@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Models\Undangan;
+use App\Models\Akun\Undangan;
 use Illuminate\Console\Command;
 
 class HapusUndanganKedaluwarsa extends Command
