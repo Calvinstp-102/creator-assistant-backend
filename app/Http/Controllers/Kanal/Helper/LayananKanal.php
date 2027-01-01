@@ -1,15 +1,17 @@
 <?php
 
-namespace App\Layanan;
+namespace App\Http\Controllers\Kanal\Helper;
 
 use App\Google\GalatGoogle;
 use App\Google\KlienGoogle;
 use App\Google\TokenGoogle;
+use App\Http\Controllers\Laporan\Helper\LayananLaporan;
+use App\Http\Controllers\Laporan\Helper\LayananNotifikasi;
 use App\Mail\KanalTerputus;
-use App\Models\Kanal;
-use App\Models\Notifikasi;
-use App\Models\Pengaturan;
-use App\Models\User;
+use App\Models\Akun\Pengaturan;
+use App\Models\Akun\User;
+use App\Models\Kanal\Kanal;
+use App\Models\Laporan\Notifikasi;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
