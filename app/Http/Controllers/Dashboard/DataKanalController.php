@@ -1,10 +1,11 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Dashboard;
 
-use App\Layanan\LayananData;
-use App\Models\Kanal;
-use App\Models\RingkasanPeriode;
+use App\Http\Controllers\Dashboard\Helper\LayananData;
+use App\Http\Controllers\Umum\Controller;
+use App\Models\Kanal\Kanal;
+use App\Models\Kanal\RingkasanPeriode;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
