@@ -1,9 +1,10 @@
 <?php
 
-namespace App\Layanan;
+namespace App\Http\Controllers\Laporan\Helper;
 
+use App\Http\Controllers\Umum\Helper\KunciInduk;
 use App\Isolasi\PenggunaAktif;
-use App\Models\Notifikasi;
+use App\Models\Laporan\Notifikasi;
 use Illuminate\Support\Facades\DB;
 
 /**
