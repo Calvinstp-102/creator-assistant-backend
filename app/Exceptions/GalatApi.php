@@ -44,6 +44,10 @@ class GalatApi
         [$kode, $pesan] = self::DAFTAR[$status]
             ?? ($status < 500 ? ['permintaan_tidak_valid', 'Permintaan tidak dapat diproses.'] : self::DAFTAR[500]);
 
+        if ($e instanceof ModulNonaktif) {
+            [$kode, $pesan] = ['modul_nonaktif', 'Bagian ini sedang dimatikan.'];
+        }
+
         if ($e instanceof ValidationException) {
             $pesan = $e->validator->errors()->first() ?: $pesan;
         }
