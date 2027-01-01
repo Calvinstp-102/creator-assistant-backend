@@ -1,14 +1,15 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Episode;
 
-use App\Layanan\LayananPersiapan;
-use App\Layanan\LayananRekam;
-use App\Models\KalenderItem;
-use App\Models\Kanal;
-use App\Models\StatistikVideoHarian;
-use App\Models\TahapPersiapan;
-use App\Models\Video;
+use App\Http\Controllers\Episode\Helper\LayananPersiapan;
+use App\Http\Controllers\Kanal\Helper\LayananRekam;
+use App\Http\Controllers\Umum\Controller;
+use App\Models\Episode\TahapPersiapan;
+use App\Models\Kanal\Kanal;
+use App\Models\Kanal\StatistikVideoHarian;
+use App\Models\Kanal\Video;
+use App\Models\Rencana\KalenderItem;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
