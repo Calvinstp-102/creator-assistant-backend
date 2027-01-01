@@ -2,13 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\Episode\Helper\LayananPersiapan;
+use App\Http\Controllers\Umum\Helper\LayananHapus;
 use App\Isolasi\PenggunaAktif;
-use App\Layanan\LayananHapus;
-use App\Layanan\LayananPersiapan;
 use App\Mail\PengingatGabungan;
-use App\Models\KalenderItem;
-use App\Models\Kanal;
-use App\Models\User;
+use App\Models\Akun\User;
+use App\Models\Kanal\Kanal;
+use App\Models\Rencana\KalenderItem;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\MailManager;
