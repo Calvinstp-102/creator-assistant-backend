@@ -210,6 +210,40 @@ class ChatTest extends TestCase
         }
     }
 
+    /** @return array<string, array{string, bool, list<string>}> sakelar yang dimatikan, per akun atau semua, alat tersisa */
+    public static function modulMati(): array
+    {
+        $kanal = ['ringkasan_kanal', 'daftar_video', 'detail_video'];
+
+        return [
+            'dashboard, akun sendiri' => ['dashboard', false, ['jadwal_konten']],
+            'dashboard, semua akun' => ['dashboard', true, ['jadwal_konten']],
+            'rencana, akun sendiri' => ['rencana', false, $kanal],
+            'rencana, semua akun' => ['rencana', true, $kanal],
+        ];
+    }
+
+    /** @param  list<string>  $tersisa */
+    #[DataProvider('modulMati')]
+    public function test_data_modul_mati_tidak_dikirim_ke_model(string $modul, bool $semua, array $tersisa): void
+    {
+        $user = $this->pengguna();
+        DB::table('kalender_item')->insert(['user_id' => $user->id, 'judul' => 'Rencana Rahasia', 'status' => 'ide']);
+        $id = $this->percakapan($user);
+        $idModul = DB::table('modul')->where('kode', $modul)->value('id');
+        $semua
+            ? DB::table('modul')->where('id', $idModul)->update(['aktif' => false])
+            : DB::table('modul_pengguna')->insert(['user_id' => $user->id, 'modul_id' => $idModul, 'aktif' => false]);
+        // Model tetap memanggil alat yang tidak ditawarkan.
+        $mati = $modul === 'dashboard' ? 'ringkasan_kanal' : 'jadwal_konten';
+        $ai = $this->model(PenyediaTiruan::alat($mati), PenyediaTiruan::teks('Data masih kurang.'));
+
+        $this->kirim($user, $id)->assertCreated();
+
+        $this->assertSame($tersisa, array_column($ai->putaranDipanggil[0]['alat'], 'name'));
+        $this->assertSame('{"galat":"alat tidak dikenal"}', $ai->putaranDipanggil[1]['pesan'][2]['content'][0]['content']);
+    }
+
     public function test_tanpa_kanal_dan_kanal_diputus(): void
     {
         $baru = User::factory()->create();
