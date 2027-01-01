@@ -2,12 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Ai\AlatChat;
 use App\Ai\JawabanAi;
+use App\Http\Controllers\Tanya\Helper\AlatChat;
 use App\Isolasi\PenggunaAktif;
 use App\Mail\KanalTerputus;
-use App\Models\Kanal;
-use App\Models\User;
+use App\Models\Akun\User;
+use App\Models\Kanal\Kanal;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\MailManager;
