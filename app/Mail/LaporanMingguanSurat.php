@@ -2,7 +2,7 @@
 
 namespace App\Mail;
 
-use App\Layanan\Tanggal;
+use App\Http\Controllers\Umum\Helper\Tanggal;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
