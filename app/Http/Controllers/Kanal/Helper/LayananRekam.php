@@ -1,16 +1,18 @@
 <?php
 
-namespace App\Layanan;
+namespace App\Http\Controllers\Kanal\Helper;
 
 use App\Google\GalatGoogle;
 use App\Google\KlienYoutube;
-use App\Models\Kanal;
-use App\Models\RekamJalan;
-use App\Models\RingkasanPeriode;
-use App\Models\RingkasanVideo;
-use App\Models\StatistikKanalHarian;
-use App\Models\StatistikVideoHarian;
-use App\Models\Video;
+use App\Http\Controllers\Umum\Helper\KunciInduk;
+use App\Http\Controllers\Umum\Helper\LayananHapus;
+use App\Models\Kanal\Kanal;
+use App\Models\Kanal\RekamJalan;
+use App\Models\Kanal\RingkasanPeriode;
+use App\Models\Kanal\RingkasanVideo;
+use App\Models\Kanal\StatistikKanalHarian;
+use App\Models\Kanal\StatistikVideoHarian;
+use App\Models\Kanal\Video;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
