@@ -2,8 +2,8 @@
 
 namespace App\Policies;
 
-use App\Models\Ide;
-use App\Models\User;
+use App\Models\Akun\User;
+use App\Models\Episode\Ide;
 use Illuminate\Auth\Access\Response;
 
 class IdePolicy
