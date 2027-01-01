@@ -2,13 +2,13 @@
 
 namespace App\Console\Commands;
 
+use App\Http\Controllers\Umum\Helper\LayananHapus;
 use App\Isolasi\PenggunaAktif;
-use App\Layanan\LayananHapus;
-use App\Models\Kanal;
-use App\Models\LaporanMingguan;
-use App\Models\Percakapan;
-use App\Models\Pesan;
-use App\Models\Video;
+use App\Models\Kanal\Kanal;
+use App\Models\Kanal\Video;
+use App\Models\Laporan\LaporanMingguan;
+use App\Models\Tanya\Percakapan;
+use App\Models\Tanya\Pesan;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 
