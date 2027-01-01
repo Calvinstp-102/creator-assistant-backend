@@ -2,15 +2,15 @@
 
 namespace App\Console\Commands;
 
+use App\Http\Controllers\Kanal\Helper\LayananRekam;
 use App\Isolasi\PenggunaAktif;
-use App\Layanan\LayananRekam;
-use App\Models\Kanal;
-use App\Models\LaporanMingguan;
-use App\Models\RekamJalan;
-use App\Models\RingkasanPeriode;
-use App\Models\RingkasanVideo;
-use App\Models\StatistikKanalHarian;
-use App\Models\StatistikVideoHarian;
+use App\Models\Kanal\Kanal;
+use App\Models\Kanal\RekamJalan;
+use App\Models\Kanal\RingkasanPeriode;
+use App\Models\Kanal\RingkasanVideo;
+use App\Models\Kanal\StatistikKanalHarian;
+use App\Models\Kanal\StatistikVideoHarian;
+use App\Models\Laporan\LaporanMingguan;
 use Illuminate\Console\Command;
 
 class HapusStatistikKedaluwarsa extends Command
