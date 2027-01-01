@@ -1,15 +1,16 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Rencana;
 
+use App\Http\Controllers\Rencana\Helper\GalatRencana;
+use App\Http\Controllers\Rencana\Helper\LayananRencana;
+use App\Http\Controllers\Umum\Controller;
+use App\Http\Controllers\Umum\Helper\KunciInduk;
 use App\Isolasi\PenggunaAktif;
-use App\Layanan\GalatRencana;
-use App\Layanan\KunciInduk;
-use App\Layanan\LayananRencana;
-use App\Models\Ide;
-use App\Models\KalenderItem;
-use App\Models\RencanaMingguan;
-use App\Models\User;
+use App\Models\Akun\User;
+use App\Models\Episode\Ide;
+use App\Models\Rencana\KalenderItem;
+use App\Models\Rencana\RencanaMingguan;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
