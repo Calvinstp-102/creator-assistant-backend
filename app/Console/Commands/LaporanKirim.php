@@ -6,6 +6,7 @@ use App\Ai\BukuBiaya;
 use App\Isolasi\PenggunaAktif;
 use App\Layanan\LayananLaporan;
 use App\Models\Kanal;
+use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Throwable;
@@ -28,7 +29,8 @@ class LaporanKirim extends Command
         $hasil = Cache::lock('laporan:kirim', 3600)->get(function () use ($pengguna, $layanan, $buku): int {
             $buku->sapu();
             // Lintas pengguna hanya untuk daftar user_id; laporannya per pengguna.
-            $pemilik = Kanal::withoutGlobalScope('pengguna')->where('status', Kanal::AKTIF)->distinct()->pluck('user_id');
+            $pemilik = Kanal::withoutGlobalScope('pengguna')->where('status', Kanal::AKTIF)
+                ->whereIn('user_id', User::setuju()->select('id'))->distinct()->pluck('user_id');
             $gagal = 0;
 
             foreach ($pemilik as $userId) {
