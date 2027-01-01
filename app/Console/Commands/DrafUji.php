@@ -3,14 +3,14 @@
 namespace App\Console\Commands;
 
 use App\Ai\BukuBiaya;
-use App\Ai\PemeriksaDraf;
 use App\Ai\PenyediaAi;
 use App\Ai\Uji\KasusDraf;
 use App\Ai\Uji\PenyediaBerbatas;
+use App\Http\Controllers\Episode\Helper\GalatDraf;
+use App\Http\Controllers\Episode\Helper\LayananDraf;
+use App\Http\Controllers\Episode\Helper\PemeriksaDraf;
 use App\Isolasi\PenggunaAktif;
-use App\Layanan\GalatDraf;
-use App\Layanan\LayananDraf;
-use App\Models\KalenderItem;
+use App\Models\Rencana\KalenderItem;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
