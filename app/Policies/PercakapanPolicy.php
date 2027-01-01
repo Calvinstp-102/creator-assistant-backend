@@ -2,8 +2,8 @@
 
 namespace App\Policies;
 
-use App\Models\Percakapan;
-use App\Models\User;
+use App\Models\Akun\User;
+use App\Models\Tanya\Percakapan;
 use Illuminate\Auth\Access\Response;
 
 class PercakapanPolicy
