@@ -1,19 +1,21 @@
 <?php
 
-namespace App\Layanan;
+namespace App\Http\Controllers\Laporan\Helper;
 
 use App\Ai\BukuBiaya;
 use App\Ai\GalatAi;
-use App\Ai\PemeriksaNarasi;
 use App\Ai\PenyediaAi;
 use App\Google\KlienYoutube;
+use App\Http\Controllers\Kanal\Helper\LayananKanal;
+use App\Http\Controllers\Kanal\Helper\LayananRekam;
+use App\Http\Controllers\Umum\Helper\KunciInduk;
 use App\Mail\LaporanMingguanSurat;
-use App\Models\Kanal;
-use App\Models\LaporanMingguan;
-use App\Models\Notifikasi;
-use App\Models\Pengaturan;
-use App\Models\User;
-use App\Models\Video;
+use App\Models\Akun\Pengaturan;
+use App\Models\Akun\User;
+use App\Models\Kanal\Kanal;
+use App\Models\Kanal\Video;
+use App\Models\Laporan\LaporanMingguan;
+use App\Models\Laporan\Notifikasi;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
