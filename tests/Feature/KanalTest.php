@@ -3,12 +3,12 @@
 namespace Tests\Feature;
 
 use App\Google\GalatGoogle;
+use App\Http\Controllers\Kanal\Helper\LayananKanal;
 use App\Isolasi\PenggunaAktif;
-use App\Layanan\LayananKanal;
 use App\Mail\KanalTerputus;
-use App\Models\Kanal;
-use App\Models\Undangan;
-use App\Models\User;
+use App\Models\Akun\Undangan;
+use App\Models\Akun\User;
+use App\Models\Kanal\Kanal;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\QueryException;
