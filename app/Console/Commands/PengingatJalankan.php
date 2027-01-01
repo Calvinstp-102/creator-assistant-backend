@@ -18,12 +18,6 @@ class PengingatJalankan extends Command
 
     public function handle(PenggunaAktif $pengguna, LayananPengingat $layanan): int
     {
-        if (! Modul::aktif('rencana')) {
-            $this->info('Modul rencana nonaktif, dilewati.');
-
-            return self::SUCCESS;
-        }
-
         if (! config('laporan.pengiriman_aktif')) {
             $this->info('Pengiriman dimatikan.');
 
@@ -31,17 +25,38 @@ class PengingatJalankan extends Command
         }
 
         $hasil = Cache::lock('pengingat:jalan', 3600)->get(function () use ($pengguna, $layanan): int {
-            $gagal = 0;
-            // kirim paling akhir: mengumpulkan notifikasi yang dibuat langkah sebelumnya.
-            $semua = [
-                $layanan->periksa(...), $layanan->jadwal(...),
-                ...(Modul::aktif('episode') ? [$layanan->tahap(...), $layanan->ide(...)] : []),
-                $layanan->momen(...), $layanan->target(...), $layanan->tonggak(...), $layanan->kirim(...),
-            ];
+            $gagal = $dilewati = 0;
 
             // Semua yang sudah setuju: momen berlaku juga bagi yang belum punya data apa pun.
             foreach (User::setuju()->orderBy('id')->pluck('id') as $userId) {
-                foreach ($semua as $langkah) {
+                // Sakelar modul milik tiap pengguna, jadi diperiksa di dalam putarannya.
+                // try-catch: gagal membaca sakelar satu akun tidak menghentikan akun lain.
+                try {
+                    [$rencana, $episode] = $pengguna->sebagai(
+                        (int) $userId,
+                        fn (): array => [Modul::aktif('rencana'), Modul::aktif('episode')],
+                    );
+                } catch (Throwable $e) {
+                    report($e);
+                    $gagal++;
+
+                    continue;
+                }
+
+                if (! $rencana) {
+                    $dilewati++;
+
+                    continue;
+                }
+
+                // kirim paling akhir: mengumpulkan notifikasi yang dibuat langkah sebelumnya.
+                $langkahnya = [
+                    $layanan->periksa(...), $layanan->jadwal(...),
+                    ...($episode ? [$layanan->tahap(...), $layanan->ide(...)] : []),
+                    $layanan->momen(...), $layanan->target(...), $layanan->tonggak(...), $layanan->kirim(...),
+                ];
+
+                foreach ($langkahnya as $langkah) {
                     // try-catch: satu yang gagal tidak menahan jenis pengingat atau pengguna lain.
                     try {
                         $gagal += $pengguna->sebagai((int) $userId, $langkah) === false ? 1 : 0;
@@ -52,7 +67,7 @@ class PengingatJalankan extends Command
                 }
             }
 
-            $catatan = Modul::aktif('episode') ? '' : ' (modul episode nonaktif: ide dan tahap dilewati)';
+            $catatan = $dilewati === 0 ? '' : " (modul rencana nonaktif, akun dilewati: {$dilewati})";
             $this->info("Pengingat selesai diperiksa, gagal: {$gagal}{$catatan}");
 
             return $gagal === 0 ? self::SUCCESS : self::FAILURE;
