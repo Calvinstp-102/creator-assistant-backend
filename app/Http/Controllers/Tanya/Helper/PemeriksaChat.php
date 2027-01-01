@@ -1,6 +1,8 @@
 <?php
 
-namespace App\Ai;
+namespace App\Http\Controllers\Tanya\Helper;
+
+use App\Ai\PembacaAngka;
 
 /**
  * Pemeriksa jawaban chat: tiap angka (digit atau kata) harus ada di hasil alat atau pertanyaan.
