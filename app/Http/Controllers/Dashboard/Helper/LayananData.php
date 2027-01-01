@@ -52,8 +52,8 @@ class LayananData
                 ->whereBetween('tanggal', [$awal, $sampai])
                 ->where(fn (Builder $k) => $k->whereNotNull('views')->orWhereNotNull('menit_ditonton'))
                 ->orderBy('tanggal')
-                ->get(['tanggal', 'views', 'menit_ditonton'])
-                ->map(fn (StatistikKanalHarian $h) => $h->only(['tanggal', 'views', 'menit_ditonton']))
+                ->get(['tanggal', 'views', 'menit_ditonton', 'sub_masuk', 'sub_keluar'])
+                ->map(fn (StatistikKanalHarian $h) => $h->only(['tanggal', 'views', 'menit_ditonton', 'sub_masuk', 'sub_keluar']))
                 ->all();
 
             // Sumber mengirim hari tanpa tontonan sebagai 0, jadi yang dicari hari dengan views di atas 0.
