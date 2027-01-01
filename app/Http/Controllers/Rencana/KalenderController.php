@@ -1,19 +1,20 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Rencana;
 
+use App\Http\Controllers\Episode\Helper\LayananPersiapan;
+use App\Http\Controllers\Rencana\Helper\LayananMomen;
+use App\Http\Controllers\Rencana\Helper\LayananTarget;
+use App\Http\Controllers\Umum\Controller;
+use App\Http\Controllers\Umum\Helper\KunciInduk;
+use App\Http\Controllers\Umum\Helper\LayananHapus;
 use App\Isolasi\PenggunaAktif;
-use App\Layanan\KunciInduk;
-use App\Layanan\LayananHapus;
-use App\Layanan\LayananMomen;
-use App\Layanan\LayananPersiapan;
-use App\Layanan\LayananTarget;
-use App\Models\KalenderItem;
-use App\Models\Notifikasi;
-use App\Models\Pengaturan;
-use App\Models\TahapPersiapan;
-use App\Models\User;
-use App\Models\Video;
+use App\Models\Akun\Pengaturan;
+use App\Models\Akun\User;
+use App\Models\Episode\TahapPersiapan;
+use App\Models\Kanal\Video;
+use App\Models\Laporan\Notifikasi;
+use App\Models\Rencana\KalenderItem;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Http\JsonResponse;
