@@ -1,11 +1,12 @@
 <?php
 
-namespace App\Layanan;
+namespace App\Http\Controllers\Dashboard\Helper;
 
-use App\Models\Kanal;
-use App\Models\RingkasanPeriode;
-use App\Models\StatistikKanalHarian;
-use App\Models\Video;
+use App\Http\Controllers\Kanal\Helper\LayananRekam;
+use App\Models\Kanal\Kanal;
+use App\Models\Kanal\RingkasanPeriode;
+use App\Models\Kanal\StatistikKanalHarian;
+use App\Models\Kanal\Video;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\JoinClause;
