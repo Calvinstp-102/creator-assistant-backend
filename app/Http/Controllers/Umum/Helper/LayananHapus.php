@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Layanan;
+namespace App\Http\Controllers\Umum\Helper;
 
 use App\Isolasi\PenggunaAktif;
-use App\Models\KalenderItem;
-use App\Models\Kanal;
-use App\Models\Percakapan;
-use App\Models\Undangan;
-use App\Models\User;
+use App\Models\Akun\Undangan;
+use App\Models\Akun\User;
+use App\Models\Kanal\Kanal;
+use App\Models\Rencana\KalenderItem;
+use App\Models\Tanya\Percakapan;
 use Closure;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
