@@ -2,13 +2,13 @@
 
 namespace Tests\Feature;
 
-use App\Ai\AlatChat;
+use App\Http\Controllers\Laporan\Helper\LayananNotifikasi;
+use App\Http\Controllers\Tanya\Helper\AlatChat;
+use App\Http\Controllers\Umum\Helper\LayananHapus;
 use App\Isolasi\PenggunaAktif;
-use App\Layanan\LayananHapus;
-use App\Layanan\LayananNotifikasi;
-use App\Models\Kanal;
-use App\Models\Notifikasi;
-use App\Models\User;
+use App\Models\Akun\User;
+use App\Models\Kanal\Kanal;
+use App\Models\Laporan\Notifikasi;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
