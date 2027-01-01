@@ -62,6 +62,7 @@ class DataTiruan
     {
         $user = User::forceCreate([
             'name' => 'Uji Model', 'email' => 'uji-'.Str::random(16).'@contoh.invalid', 'password' => Str::random(32),
+            'setuju_versi' => User::versiKetentuan(), 'setuju_pada' => now(),
         ])->refresh();
         $kanalId = DB::table('kanal')->insertGetId([
             'user_id' => $user->id, 'youtube_channel_id' => 'UC-uji-'.$user->id, 'judul' => 'Dapur Uji', 'status' => 'aktif',
