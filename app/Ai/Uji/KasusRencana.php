@@ -187,6 +187,7 @@ class KasusRencana
     {
         return User::forceCreate([
             'name' => 'Uji Model', 'email' => 'uji-'.Str::random(16).'@contoh.invalid', 'password' => Str::random(32),
+            'setuju_versi' => User::versiKetentuan(), 'setuju_pada' => now(),
         ])->refresh();
     }
 
