@@ -8,6 +8,7 @@ use App\Http\Controllers\Rencana\Helper\LayananTarget;
 use App\Http\Controllers\Umum\Controller;
 use App\Http\Controllers\Umum\Helper\KunciInduk;
 use App\Http\Controllers\Umum\Helper\LayananHapus;
+use App\Http\Controllers\Umum\Helper\Modul;
 use App\Isolasi\PenggunaAktif;
 use App\Models\Akun\Pengaturan;
 use App\Models\Akun\User;
@@ -77,7 +78,7 @@ class KalenderController extends Controller
         );
         $awal = CarbonImmutable::parse($isian['bulan'].'-01');
 
-        $items = KalenderItem::with(['tahap', 'video'])->whereRaw(
+        $items = KalenderItem::with($this->relasi())->whereRaw(
             'coalesce(terbit_pada, jadwal_pada) between ? and ?',
             [$awal->toDateString(), $awal->endOfMonth()->toDateString()],
         )->orderByRaw('coalesce(terbit_pada, jadwal_pada)')->orderBy('id')->limit(self::MAKS_BULAN + 1)->get();
@@ -94,9 +95,9 @@ class KalenderController extends Controller
     public function tertunggak(Request $request): JsonResponse
     {
         $hariIni = $this->hariIni($request);
-        $items = KalenderItem::with(['tahap', 'video'])->where('status', KalenderItem::DIJADWALKAN)
+        $items = KalenderItem::with($this->relasi())->where('status', KalenderItem::DIJADWALKAN)
             ->where(fn ($k) => $k->where('jadwal_pada', '<', $hariIni)
-                ->orWhereHas('tahap', fn ($t) => $t->whereNull('selesai_pada')->where('tenggat', '<', $hariIni)))
+                ->when(Modul::aktif('episode'), fn ($q) => $q->orWhereHas('tahap', fn ($t) => $t->whereNull('selesai_pada')->where('tenggat', '<', $hariIni))))
             ->orderBy('jadwal_pada')->orderBy('id')->limit(self::MAKS_TERTUNGGAK + 1)->get();
 
         return $this->sukses([
@@ -206,11 +207,21 @@ class KalenderController extends Controller
         }
     }
 
-    /** @return array<string, mixed> */
+    /** @return list<string> */
+    private function relasi(): array
+    {
+        return Modul::aktif('episode') ? ['tahap', 'video'] : ['video'];
+    }
+
+    /**
+     * Tahap milik modul Episode: saat mati daftarnya kosong, bentuknya tetap.
+     *
+     * @return array<string, mixed>
+     */
     private function denganTahap(KalenderItem $item): array
     {
         return $item->ringkas() + [
-            'tahap' => $item->tahap
+            'tahap' => ! Modul::aktif('episode') ? [] : $item->tahap
                 ->sortBy(fn (TahapPersiapan $t) => array_search($t->tahap, TahapPersiapan::URUTAN, true))
                 ->map(fn (TahapPersiapan $t) => $t->ringkasJadwal())
                 ->values(),
