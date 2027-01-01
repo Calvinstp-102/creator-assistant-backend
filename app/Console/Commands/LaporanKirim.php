@@ -3,10 +3,11 @@
 namespace App\Console\Commands;
 
 use App\Ai\BukuBiaya;
+use App\Http\Controllers\Laporan\Helper\LayananLaporan;
+use App\Http\Controllers\Umum\Helper\Modul;
 use App\Isolasi\PenggunaAktif;
-use App\Layanan\LayananLaporan;
-use App\Models\Kanal;
-use App\Models\User;
+use App\Models\Akun\User;
+use App\Models\Kanal\Kanal;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Throwable;
@@ -19,6 +20,12 @@ class LaporanKirim extends Command
 
     public function handle(PenggunaAktif $pengguna, LayananLaporan $layanan, BukuBiaya $buku): int
     {
+        if (! Modul::aktif('laporan')) {
+            $this->info('Modul laporan nonaktif, dilewati.');
+
+            return self::SUCCESS;
+        }
+
         if (! config('laporan.pengiriman_aktif')) {
             $this->info('Pengiriman dimatikan.');
 
