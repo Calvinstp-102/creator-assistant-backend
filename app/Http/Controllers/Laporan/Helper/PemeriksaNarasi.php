@@ -1,6 +1,8 @@
 <?php
 
-namespace App\Ai;
+namespace App\Http\Controllers\Laporan\Helper;
+
+use App\Ai\PembacaAngka;
 
 /** Menolak keluaran model yang memuat sesuatu di luar angka masukan. Salah tolak aman: jatuh ke kalimat baku. */
 class PemeriksaNarasi
