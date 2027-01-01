@@ -1,15 +1,16 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Episode;
 
 use App\Ai\BukuBiaya;
-use App\Ai\PemeriksaDraf;
 use App\Ai\PenyediaAi;
-use App\Layanan\GalatDraf;
-use App\Layanan\LayananDraf;
-use App\Models\DrafEpisode;
-use App\Models\KalenderItem;
-use App\Models\User;
+use App\Http\Controllers\Episode\Helper\GalatDraf;
+use App\Http\Controllers\Episode\Helper\LayananDraf;
+use App\Http\Controllers\Episode\Helper\PemeriksaDraf;
+use App\Http\Controllers\Umum\Controller;
+use App\Models\Akun\User;
+use App\Models\Episode\DrafEpisode;
+use App\Models\Rencana\KalenderItem;
 use Closure;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
