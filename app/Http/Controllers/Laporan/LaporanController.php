@@ -1,10 +1,11 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Laporan;
 
-use App\Models\Kanal;
-use App\Models\LaporanMingguan;
-use App\Models\Video;
+use App\Http\Controllers\Umum\Controller;
+use App\Models\Kanal\Kanal;
+use App\Models\Kanal\Video;
+use App\Models\Laporan\LaporanMingguan;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
