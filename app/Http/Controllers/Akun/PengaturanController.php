@@ -1,10 +1,11 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Akun;
 
+use App\Http\Controllers\Umum\Controller;
+use App\Http\Controllers\Umum\Helper\KunciInduk;
 use App\Isolasi\PenggunaAktif;
-use App\Layanan\KunciInduk;
-use App\Models\Pengaturan;
+use App\Models\Akun\Pengaturan;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
