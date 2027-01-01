@@ -2,8 +2,8 @@
 
 namespace App\Policies;
 
-use App\Models\RencanaMingguan;
-use App\Models\User;
+use App\Models\Akun\User;
+use App\Models\Rencana\RencanaMingguan;
 use Illuminate\Auth\Access\Response;
 
 class RencanaMingguanPolicy
