@@ -41,7 +41,7 @@ class ModulTest extends TestCase
     ];
 
     private const RUTE = [
-        'dashboard' => ['kanal/{id}/ringkasan', 'kanal/{id}/video'],
+        'dashboard' => ['kanal/{id}/ringkasan', 'kanal/{id}/video', 'susunan-widget'],
         'laporan' => ['laporan', 'notifikasi'],
         'tanya' => ['percakapan', 'kuota'],
         'rencana' => ['rencana'],
