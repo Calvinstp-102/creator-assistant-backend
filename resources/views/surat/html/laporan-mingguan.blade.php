@@ -6,7 +6,7 @@
 @php
     $angka = fn (?int $n): string => $n === null ? '-' : number_format($n, 0, ',', '.');
     $baris = ['views' => 'Penayangan', 'menit_ditonton' => 'Waktu tonton (menit)', 'sub_masuk' => 'Subscriber didapat', 'sub_keluar' => 'Subscriber hilang'];
-    $tanggal = App\Layanan\Tanggal::indonesia(...);
+    $tanggal = App\Http\Controllers\Umum\Helper\Tanggal::indonesia(...);
     $kepala = 'padding:8px 0 8px 8px;border-bottom:2px solid #11130F;font-size:13px;font-weight:normal;color:#4E5349;';
     $sel = 'padding:12px 0 12px 8px;border-bottom:1px solid #C8CCC0;';
 @endphp
