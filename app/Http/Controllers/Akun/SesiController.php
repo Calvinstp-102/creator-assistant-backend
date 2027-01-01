@@ -1,8 +1,9 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Akun;
 
-use App\Models\User;
+use App\Http\Controllers\Umum\Controller;
+use App\Models\Akun\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
