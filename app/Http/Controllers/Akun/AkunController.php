@@ -1,11 +1,12 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Akun;
 
-use App\Layanan\LayananHapus;
-use App\Layanan\LayananKanal;
-use App\Models\Kanal;
-use App\Models\User;
+use App\Http\Controllers\Kanal\Helper\LayananKanal;
+use App\Http\Controllers\Umum\Controller;
+use App\Http\Controllers\Umum\Helper\LayananHapus;
+use App\Models\Akun\User;
+use App\Models\Kanal\Kanal;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
