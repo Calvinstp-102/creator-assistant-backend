@@ -1,8 +1,9 @@
 <?php
 
-namespace App\Ai;
+namespace App\Http\Controllers\Episode\Helper;
 
-use App\Models\DrafEpisode;
+use App\Http\Controllers\Tanya\Helper\PemeriksaChat;
+use App\Models\Episode\DrafEpisode;
 use Closure;
 
 /**
