@@ -2,9 +2,9 @@
 
 namespace App\Console\Commands;
 
+use App\Http\Controllers\Umum\Helper\LayananHapus;
 use App\Isolasi\PenggunaAktif;
-use App\Layanan\LayananHapus;
-use App\Models\Kanal;
+use App\Models\Kanal\Kanal;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 
