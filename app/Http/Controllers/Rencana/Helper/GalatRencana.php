@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Layanan;
+namespace App\Http\Controllers\Rencana\Helper;
 
 use RuntimeException;
 
