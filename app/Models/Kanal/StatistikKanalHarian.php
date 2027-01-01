@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Models;
+namespace App\Models\Kanal;
 
 use App\Isolasi\MilikPengguna;
 use Illuminate\Database\Eloquent\Model;
