@@ -14,7 +14,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Satu-satunya jalur hapus baris beranak (tidak ada foreign key): induk dikunci FOR UPDATE, lalu anak dulu.
- * Tabel anak baru wajib ditambahkan di sini. Selain akun, semua method bekerja atas pengguna aktif.
+ * Tabel anak baru wajib ditambahkan di sini. Selain akun, modul, dan menu (milik semua akun), method bekerja
+ * atas pengguna aktif.
  */
 class LayananHapus
 {
@@ -41,7 +42,8 @@ class LayananHapus
             foreach ([
                 'pesan', 'percakapan', 'statistik_video_harian', 'ringkasan_video', 'draf_episode', 'tahap_persiapan',
                 'kalender_item', 'video', 'statistik_kanal_harian', 'ringkasan_periode', 'rekam_jalan',
-                'laporan_mingguan', 'notifikasi', 'kanal', 'rencana_mingguan', 'ide', 'pengaturan', 'susunan_widget', 'anggaran_ai',
+                'laporan_mingguan', 'notifikasi', 'kanal', 'rencana_mingguan', 'ide', 'pengaturan', 'susunan_widget',
+                'modul_pengguna', 'anggaran_ai',
             ] as $tabel) {
                 $milik($tabel)->delete();
             }
@@ -139,6 +141,37 @@ class LayananHapus
             }
 
             DB::table('kalender_item')->where('user_id', $user)->where('id', $id)->delete();
+        }, self::PERCOBAAN);
+    }
+
+    /** Modul beserta menunya dan pilihan semua pengguna untuknya. Pemanggil menolak modul bawaan. */
+    public function modul(int $id): void
+    {
+        DB::transaction(function () use ($id): void {
+            if (DB::table('modul')->where('id', $id)->lockForUpdate()->value('id') === null) {
+                return;
+            }
+
+            foreach (DB::table('menu')->where('modul_id', $id)->pluck('id') as $menu) {
+                $this->menu((int) $menu);
+            }
+
+            DB::table('modul_pengguna')->where('modul_id', $id)->delete();
+            DB::table('modul')->where('butuh_id', $id)->update(['butuh_id' => null]);
+            DB::table('modul')->where('id', $id)->delete();
+        }, self::PERCOBAAN);
+    }
+
+    /** Menu beserta sub menunya. */
+    public function menu(int $id): void
+    {
+        DB::transaction(function () use ($id): void {
+            if (DB::table('menu')->where('id', $id)->lockForUpdate()->value('id') === null) {
+                return;
+            }
+
+            DB::table('menu')->where('induk_id', $id)->delete();
+            DB::table('menu')->where('id', $id)->delete();
         }, self::PERCOBAAN);
     }
 
