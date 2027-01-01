@@ -1,8 +1,9 @@
 <?php
 
-namespace App\Models;
+namespace App\Models\Tanya;
 
 use App\Isolasi\MilikPengguna;
+use App\Models\Umum\BerUuid;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
