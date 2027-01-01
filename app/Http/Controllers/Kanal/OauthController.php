@@ -1,11 +1,12 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Kanal;
 
 use App\Google\GalatGoogle;
 use App\Google\KlienGoogle;
-use App\Layanan\LayananKanal;
-use App\Models\User;
+use App\Http\Controllers\Kanal\Helper\LayananKanal;
+use App\Http\Controllers\Umum\Controller;
+use App\Models\Akun\User;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
