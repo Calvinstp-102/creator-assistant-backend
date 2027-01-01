@@ -1,5 +1,5 @@
 @php($bersih = fn (string $teks): string => preg_replace('/[\p{Cc}\p{Zl}\p{Zp}]+/u', ' ', $teks))
-@php($tgl = App\Layanan\Tanggal::indonesia(...))
+@php($tgl = App\Http\Controllers\Umum\Helper\Tanggal::indonesia(...))
 @foreach ($tonggak as $n)
 Selamat, kanal Anda mencapai {{ number_format($n, 0, ',', '.') }} subscriber.
 
