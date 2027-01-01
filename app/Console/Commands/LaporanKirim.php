@@ -20,12 +20,6 @@ class LaporanKirim extends Command
 
     public function handle(PenggunaAktif $pengguna, LayananLaporan $layanan, BukuBiaya $buku): int
     {
-        if (! Modul::aktif('laporan')) {
-            $this->info('Modul laporan nonaktif, dilewati.');
-
-            return self::SUCCESS;
-        }
-
         if (! config('laporan.pengiriman_aktif')) {
             $this->info('Pengiriman dimatikan.');
 
@@ -38,23 +32,37 @@ class LaporanKirim extends Command
             // Lintas pengguna hanya untuk daftar user_id; laporannya per pengguna.
             $pemilik = Kanal::withoutGlobalScope('pengguna')->where('status', Kanal::AKTIF)
                 ->whereIn('user_id', User::setuju()->select('id'))->distinct()->pluck('user_id');
-            $gagal = 0;
+            $gagal = $dilewati = 0;
 
             foreach ($pemilik as $userId) {
-                $pengguna->sebagai((int) $userId, function () use ($layanan, &$gagal): void {
-                    foreach (Kanal::where('status', Kanal::AKTIF)->orderBy('id')->get() as $kanal) {
-                        // try-catch: satu kanal yang gagal tidak menghentikan yang lain.
-                        try {
-                            $gagal += $layanan->proses($kanal) ? 0 : 1;
-                        } catch (Throwable $e) {
-                            report($e);
-                            $gagal++;
+                // try-catch: galat satu akun (sakelar atau daftar kanal) tidak menghentikan akun lain.
+                try {
+                    $pengguna->sebagai((int) $userId, function () use ($layanan, &$gagal, &$dilewati): void {
+                        // Sakelar modul milik tiap pengguna, jadi diperiksa di dalam putarannya.
+                        if (! Modul::aktif('laporan')) {
+                            $dilewati++;
+
+                            return;
                         }
-                    }
-                });
+
+                        foreach (Kanal::where('status', Kanal::AKTIF)->orderBy('id')->get() as $kanal) {
+                            // try-catch: satu kanal yang gagal tidak menghentikan yang lain.
+                            try {
+                                $gagal += $layanan->proses($kanal) ? 0 : 1;
+                            } catch (Throwable $e) {
+                                report($e);
+                                $gagal++;
+                            }
+                        }
+                    });
+                } catch (Throwable $e) {
+                    report($e);
+                    $gagal++;
+                }
             }
 
-            $this->info("Laporan selesai diperiksa, gagal: {$gagal}");
+            $catatan = $dilewati === 0 ? '' : " (modul laporan nonaktif, akun dilewati: {$dilewati})";
+            $this->info("Laporan selesai diperiksa, gagal: {$gagal}{$catatan}");
 
             return $gagal === 0 ? self::SUCCESS : self::FAILURE;
         });
