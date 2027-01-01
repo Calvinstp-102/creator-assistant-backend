@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class AkunController extends Controller
@@ -37,6 +38,24 @@ class AkunController extends Controller
         $request->session()->regenerate(true);
 
         return response()->noContent();
+    }
+
+    public function setujui(Request $request): JsonResponse
+    {
+        $request->validate(
+            ['versi' => ['bail', 'required', 'integer', Rule::in([User::versiKetentuan()])]],
+            ['versi.*' => 'Ketentuan sudah diperbarui. Muat ulang halaman.'],
+        );
+
+        /** @var User $user */
+        $user = $request->user();
+
+        // Diulang tidak menggeser waktu persetujuan pertama.
+        if (! $user->sudahSetuju()) {
+            $user->forceFill(['setuju_versi' => User::versiKetentuan(), 'setuju_pada' => now()])->save();
+        }
+
+        return $this->sukses($user->ringkas());
     }
 
     public function hapus(Request $request, LayananKanal $layanan, LayananHapus $hapus): JsonResponse
