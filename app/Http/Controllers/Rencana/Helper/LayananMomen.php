@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Layanan;
+namespace App\Http\Controllers\Rencana\Helper;
 
 /**
  * Daftar hari besar dari config/momen.php. Data umum, bukan milik pengguna.
