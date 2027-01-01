@@ -4,7 +4,7 @@ namespace Tests;
 
 use App\Ai\PenyediaTiruan;
 use App\Ai\PutaranAi;
-use App\Models\User;
+use App\Models\Akun\User;
 use Illuminate\Support\Facades\DB;
 
 /** Kanal, angka, dan jawaban model tiruan untuk uji chat. */
