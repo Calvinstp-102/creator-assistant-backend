@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Tanya\Helper;
 
 use App\Http\Controllers\Dashboard\Helper\LayananData;
 use App\Http\Controllers\Kanal\Helper\LayananRekam;
+use App\Http\Controllers\Umum\Helper\Modul;
 use App\Http\Controllers\Umum\Helper\Tanggal;
 use App\Models\Kanal\Kanal;
 use App\Models\Kanal\RingkasanPeriode;
@@ -30,6 +31,14 @@ class AlatChat
 
     private const KOLOM_ANGKA = ['views', 'menit_ditonton', 'sub_masuk'];
 
+    /** Modul pemilik data tiap alat: modul mati berarti datanya tidak dikirim ke penyedia AI. */
+    private const MODUL = [
+        'ringkasan_kanal' => 'dashboard',
+        'daftar_video' => 'dashboard',
+        'detail_video' => 'dashboard',
+        'jadwal_konten' => 'rencana',
+    ];
+
     public function __construct(private readonly LayananData $data) {}
 
     /**
@@ -42,7 +51,7 @@ class AlatChat
             'type' => 'object', 'properties' => $isian === [] ? (object) [] : $isian, 'required' => $wajib, 'additionalProperties' => false,
         ];
 
-        return [
+        $semua = [
             [
                 'name' => 'ringkasan_kanal',
                 'description' => 'Angka kanal pengguna untuk satu periode yang berakhir di tanggal data terakhir: views, menit ditonton, subscriber masuk dan keluar, total subscriber. Periode 7 juga memuat angka per hari.',
@@ -68,6 +77,13 @@ class AlatChat
                 'inputSchema' => $objek([]),
             ],
         ];
+
+        return array_values(array_filter($semua, fn (array $alat) => $this->menyala($alat['name'])));
+    }
+
+    private function menyala(string $nama): bool
+    {
+        return isset(self::MODUL[$nama]) && Modul::aktif(self::MODUL[$nama]);
     }
 
     /**
@@ -80,7 +96,8 @@ class AlatChat
     {
         $periode = in_array($input['periode'] ?? null, RingkasanPeriode::PERIODE, true) ? $input['periode'] : 28;
 
-        return match ($nama) {
+        // Model bisa memanggil alat yang tidak ditawarkan, mis. nama yang dibaca dari riwayat.
+        return match ($this->menyala($nama) ? $nama : '') {
             'ringkasan_kanal' => $this->ringkasan($kanal, $periode, $zona),
             'daftar_video' => $this->daftarVideo($kanal, $periode, $input, $zona),
             'detail_video' => $this->detailVideo($kanal, $input['id'] ?? null, $zona),
