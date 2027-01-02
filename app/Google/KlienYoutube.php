@@ -143,7 +143,7 @@ class KlienYoutube
 
     /**
      * @param  list<string>  $id
-     * @return list<array{youtube_video_id: string, judul: string|null, terbit_pada: string|null, durasi: int|null}>
+     * @return list<array{youtube_video_id: string, judul: string|null, thumbnail_url: string|null, terbit_pada: string|null, durasi: int|null}>
      */
     public function detailVideo(#[SensitiveParameter] string $token, array $id): array
     {
@@ -168,6 +168,7 @@ class KlienYoutube
                 $hasil[] = [
                     'youtube_video_id' => $video,
                     'judul' => is_string($judul) ? $judul : null,
+                    'thumbnail_url' => $this->alamatGambar(data_get($item, 'snippet.thumbnails.medium.url')),
                     'terbit_pada' => is_string($terbit) ? CarbonImmutable::parse($terbit)->utc()->toDateTimeString() : null,
                     'durasi' => $this->detik(data_get($item, 'contentDetails.duration')),
                 ];
@@ -278,6 +279,29 @@ class KlienYoutube
         }
 
         return $hasil;
+    }
+
+    /**
+     * Alamat gambar dipakai langsung oleh peramban, jadi hanya https ke *.ytimg.com. Garis miring terbalik,
+     * spasi, dan userinfo ditolak karena peramban membaca host-nya berbeda dari parse_url.
+     * Yang tidak muat di kolom dibuang, tidak dipotong.
+     */
+    private function alamatGambar(mixed $alamat): ?string
+    {
+        if (! is_string($alamat) || strlen($alamat) > 255 || ! preg_match('/^[\x21-\x5B\x5D-\x7E]+$/D', $alamat)) {
+            return null;
+        }
+
+        $bagian = parse_url($alamat);
+
+        if (! is_array($bagian) || isset($bagian['user']) || isset($bagian['pass']) || isset($bagian['port'])) {
+            return null;
+        }
+
+        $sah = strtolower($bagian['scheme'] ?? '') === 'https'
+            && preg_match('/^([a-z0-9-]+\.)+ytimg\.com$/D', strtolower($bagian['host'] ?? ''));
+
+        return $sah ? $alamat : null;
     }
 
     private function detik(mixed $durasi): ?int
