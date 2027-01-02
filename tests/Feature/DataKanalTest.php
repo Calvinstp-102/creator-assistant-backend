@@ -98,11 +98,13 @@ class DataKanalTest extends TestCase
             'data' => [
                 'items' => [
                     [
-                        'id' => $this->uuid('video', $basi), 'judul' => 'basi', 'terbit_pada' => '2026-12-01T05:00:00+00:00', 'durasi' => 61,
+                        'id' => $this->uuid('video', $basi), 'judul' => 'basi', 'thumbnail' => null,
+                        'tautan' => 'https://www.youtube.com/watch?v=basi', 'terbit_pada' => '2026-12-01T05:00:00+00:00', 'durasi' => 61,
                         'views' => null, 'menit_ditonton' => null, 'sub_masuk' => null,
                     ],
                     [
-                        'id' => $this->uuid('video', $tanpa), 'judul' => null, 'terbit_pada' => null, 'durasi' => null,
+                        'id' => $this->uuid('video', $tanpa), 'judul' => null, 'thumbnail' => null,
+                        'tautan' => 'https://www.youtube.com/watch?v=tanpa', 'terbit_pada' => null, 'durasi' => null,
                         'views' => null, 'menit_ditonton' => null, 'sub_masuk' => null,
                     ],
                 ],
