@@ -125,7 +125,7 @@ class EpisodeController extends Controller
         $judul = $video->getAttribute('judul');
 
         return $this->suksesData(
-            ['video' => ['id' => $video->getAttribute('uuid'), 'judul' => $judul]] + $hasil,
+            ['video' => ['id' => $video->getAttribute('uuid'), 'judul' => $judul, ...$video->gambar()]] + $hasil,
             LayananRekam::dataSampai($kanal),
             match ($ada) {
                 0 => 'kosong',
