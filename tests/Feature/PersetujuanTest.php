@@ -66,7 +66,7 @@ class PersetujuanTest extends TestCase
 
         $this->getJson('/api/saya')->assertOk()
             ->assertJsonPath('data.perlu_setuju', true)
-            ->assertJsonPath('data.versi_ketentuan', 1);
+            ->assertJsonPath('data.versi_ketentuan', 2);
         $this->putJson('/api/sandi', ['sandi_lama' => 'password', 'sandi_baru' => 'sandi-panjang-2'])->assertNoContent();
         $this->postJson('/api/logout')->assertNoContent();
     }
@@ -84,11 +84,11 @@ class PersetujuanTest extends TestCase
     {
         [$a, $b] = User::factory()->belumSetuju()->count(2)->create()->all();
 
-        $this->actingAs($a)->postJson('/api/persetujuan', ['versi' => 1])
+        $this->actingAs($a)->postJson('/api/persetujuan', ['versi' => 2])
             ->assertOk()->assertJsonPath('data.perlu_setuju', false);
         $this->getJson('/api/kalender')->assertOk();
 
-        $this->assertSame(1, $a->refresh()->setuju_versi);
+        $this->assertSame(2, $a->refresh()->setuju_versi);
         $this->assertNotNull($a->setuju_pada);
         $this->assertNull($b->refresh()->setuju_versi);
         $this->actingAs($b)->getJson('/api/kalender')->assertStatus(403);
@@ -97,11 +97,11 @@ class PersetujuanTest extends TestCase
     public function test_diulang_tidak_menggeser_waktu_persetujuan(): void
     {
         $this->actingAs($a = User::factory()->belumSetuju()->create());
-        $this->postJson('/api/persetujuan', ['versi' => 1])->assertOk();
+        $this->postJson('/api/persetujuan', ['versi' => 2])->assertOk();
         $pertama = $a->refresh()->setuju_pada?->toDateTimeString();
 
         $this->travel(3)->days();
-        $this->postJson('/api/persetujuan', ['versi' => 1])->assertOk();
+        $this->postJson('/api/persetujuan', ['versi' => 2])->assertOk();
 
         $this->assertSame($pertama, $a->refresh()->setuju_pada?->toDateTimeString());
     }
@@ -111,17 +111,17 @@ class PersetujuanTest extends TestCase
         $this->actingAs($a = User::factory()->create());
         $this->getJson('/api/kalender')->assertOk();
 
-        config(['persetujuan.versi' => 2]);
+        config(['persetujuan.versi' => 3]);
 
         $this->getJson('/api/kalender')->assertStatus(403)->assertJsonPath('kode', 'perlu_setuju');
-        $this->getJson('/api/saya')->assertJsonPath('data.perlu_setuju', true)->assertJsonPath('data.versi_ketentuan', 2);
+        $this->getJson('/api/saya')->assertJsonPath('data.perlu_setuju', true)->assertJsonPath('data.versi_ketentuan', 3);
 
-        foreach ([[], ['versi' => 1], ['versi' => 3], ['versi' => [2]], ['versi' => 'dua']] as $isian) {
+        foreach ([[], ['versi' => 2], ['versi' => 4], ['versi' => [3]], ['versi' => 'tiga']] as $isian) {
             $this->postJson('/api/persetujuan', $isian)->assertStatus(422)->assertJsonPath('kode', 'validasi_gagal');
         }
 
-        $this->assertSame(1, $a->refresh()->setuju_versi);
-        $this->postJson('/api/persetujuan', ['versi' => 2])->assertOk();
+        $this->assertSame(2, $a->refresh()->setuju_versi);
+        $this->postJson('/api/persetujuan', ['versi' => 3])->assertOk();
         $this->getJson('/api/kalender')->assertOk();
     }
 
@@ -141,7 +141,7 @@ class PersetujuanTest extends TestCase
         // Undangannya belum terpakai oleh percobaan yang ditolak.
         $this->postJson('/api/undangan/terima', $isian + ['setuju' => true])
             ->assertCreated()->assertJsonPath('data.perlu_setuju', false);
-        $this->assertSame(1, User::sole()->setuju_versi);
+        $this->assertSame(2, User::sole()->setuju_versi);
         $this->assertNotNull(User::sole()->setuju_pada);
     }
 
