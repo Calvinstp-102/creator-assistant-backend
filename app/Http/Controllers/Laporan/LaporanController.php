@@ -43,6 +43,7 @@ class LaporanController extends Controller
                 return [
                     'id' => $v->getAttribute('uuid'),
                     'judul' => $v->getAttribute('judul'),
+                    ...$v->gambar(),
                     'terbit_pada' => is_string($terbit) ? CarbonImmutable::parse($terbit, 'UTC')->toIso8601String() : null,
                 ];
             }),
