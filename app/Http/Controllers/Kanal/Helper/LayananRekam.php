@@ -140,7 +140,7 @@ class LayananRekam
      * @return array{
      *     kanal: array{id: string, judul: string|null, sub_total: int|null, unggahan: string},
      *     unggahan: array{id: list<string>, utuh: bool}|null,
-     *     video: list<array{youtube_video_id: string, judul: string|null, terbit_pada: string|null, durasi: int|null}>,
+     *     video: list<array{youtube_video_id: string, judul: string|null, thumbnail_url: string|null, terbit_pada: string|null, durasi: int|null}>,
      *     harian: list<array<string, int|string|null>>,
      *     ringkasan: list<array<string, int|string|null>>,
      *     harianVideo: list<array<string, int|string|null>>,
@@ -332,7 +332,7 @@ class LayananRekam
             Video::upsert(
                 array_map(fn (array $v) => $v + $milik + ['metadata_diambil_pada' => $sekarang], $potongan),
                 ['kanal_id', 'user_id', 'youtube_video_id'],
-                ['judul', 'terbit_pada', 'durasi', 'metadata_diambil_pada'],
+                ['judul', 'thumbnail_url', 'terbit_pada', 'durasi', 'metadata_diambil_pada'],
             );
         }
 
