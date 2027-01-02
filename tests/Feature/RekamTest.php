@@ -31,6 +31,8 @@ class RekamTest extends TestCase
     /** Jawaban Google tiruan; diubah per uji. */
     private int $views = 100;
 
+    private string $gambar = 'mqdefault';
+
     /** @var list<list<int|string>>|null Baris laporan harian kanal. */
     private ?array $harian = null;
 
@@ -80,6 +82,7 @@ class RekamTest extends TestCase
         );
         $this->assertDatabaseHas('video', [
             'youtube_video_id' => 'vid-1', 'judul' => 'Video vid-1', 'durasi' => 3723, 'terbit_pada' => '2026-12-01 05:00:00',
+            'thumbnail_url' => 'https://i.ytimg.com/vi/vid-1/mqdefault.jpg',
         ]);
         $this->assertSame(2, DB::table('statistik_video_harian')->count());
         $this->assertDatabaseHas('kanal', ['judul' => 'Judul Baru']);
@@ -103,10 +106,12 @@ class RekamTest extends TestCase
         $this->assertCount($panggilan, Http::recorded());
 
         $this->views = 150;
+        $this->gambar = 'baru';
         DB::table('rekam_jalan')->delete();
         $this->rekam();
 
         $this->assertSame($sebelum, $this->jumlahBaris());
+        $this->assertDatabaseHas('video', ['youtube_video_id' => 'vid-1', 'thumbnail_url' => 'https://i.ytimg.com/vi/vid-1/baru.jpg']);
         $this->assertDatabaseHas('statistik_kanal_harian', ['tanggal' => '2026-12-27', 'views' => 150]);
         $this->assertDatabaseHas('statistik_kanal_harian', ['tanggal' => '2026-12-30', 'sub_total' => 1234]);
     }
@@ -502,7 +507,7 @@ class RekamTest extends TestCase
         Artisan::call('kanal:kosongkan-judul');
 
         $this->assertSame(2, DB::table('video')
-            ->whereNull('judul')->whereNull('terbit_pada')->whereNull('durasi')->whereNull('metadata_diambil_pada')
+            ->whereNull('judul')->whereNull('thumbnail_url')->whereNull('terbit_pada')->whereNull('durasi')->whereNull('metadata_diambil_pada')
             ->count());
         $this->assertSame(2, DB::table('statistik_video_harian')->count());
     }
@@ -621,7 +626,10 @@ class RekamTest extends TestCase
             'playlistItems' => $this->halamanUnggahan($isian),
             'videos' => ['items' => array_map(fn (string $id) => [
                 'id' => $id,
-                'snippet' => ['title' => "Video {$id}", 'publishedAt' => '2026-12-01T05:00:00Z'],
+                'snippet' => [
+                    'title' => "Video {$id}", 'publishedAt' => '2026-12-01T05:00:00Z',
+                    'thumbnails' => ['medium' => ['url' => "https://i.ytimg.com/vi/{$id}/{$this->gambar}.jpg"]],
+                ],
                 'contentDetails' => ['duration' => 'PT1H2M3S'],
             ], explode(',', $isian['id']))],
             'video' => $this->laporanVideo($isian),
