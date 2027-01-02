@@ -59,6 +59,7 @@ class KosongkanJudulKedaluwarsa extends Command
                 // Baris video tetap supaya angkanya tidak ikut terhapus.
                 $jumlahVideo += Video::where($videoLewat)->update([
                     'judul' => null,
+                    'thumbnail_url' => null,
                     'terbit_pada' => null,
                     'durasi' => null,
                     'metadata_diambil_pada' => null,
